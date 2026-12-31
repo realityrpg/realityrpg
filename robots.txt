@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://realityrpg.pages.dev/sitemap.xml

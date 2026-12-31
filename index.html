@@ -3,17 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>現実直視RPG｜日本政府統計×人生シミュレーションでお金の現実を攻略</title>
-  <meta name="description" content="お金と人生の『見たくない現実』を日本政府統計でRPG化！都道府県×世帯年収の日本人生ガチャRPG、住宅ローン、生涯年収、固定費討伐、老後資金、教育費をゲーム感覚で攻略しよう。">
+  <title>現実直視RPG｜手取り・住宅ローン・47都道府県人生ガチャを政府統計で攻略</title>
+  <meta name="description" content="その給料明細、HP削られてます。国税庁・総務省・厚労省の政府統計で、47都道府県人生ガチャ・手取り計算・住宅ローン金利・固定費・老後資金・教育費をRPGバトルで攻略しよう（登録不要・無料）。">
+  <link rel="canonical" href="https://realityrpg.pages.dev/">
+  <meta property="og:title" content="現実直視RPG｜その給料明細、HP削られてます。">
+  <meta property="og:description" content="日本政府統計×47都道府県人生ガチャ＆マネーバトルRPG。3秒で自分の人生偏差値と手取りの現実を直視せよ！">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://realityrpg.pages.dev/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="現実直視RPG｜日本47都道府県・人生ガチャ＆手取り診断">
+  <meta name="twitter:description" content="国税庁・総務省のガチデータであなたの家計を強制ステータス化！">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "現実直視RPG",
+    "url": "https://realityrpg.pages.dev/",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "All",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" },
+    "description": "日本の政府統計（国税庁・総務省・厚労省・文科省）をもとに、手取り・住宅ローン・固定費・老後資金・教育費・47都道府県人生シミュレーションをRPG形式で体験できる無料ツール。"
+  }
+  </script>
 </head>
 <body>
   <div class="notice-bar">
-    登録不要・完全無料・入力データは端末内のみで計算され外部へ送信されません。
+    登録不要・完全無料・入力データは端末内のみで計算されます（※一部にPR・アフィリエイト広告を含みます）
   </div>
 
   <header class="site-header">
@@ -32,6 +52,7 @@
         <button class="nav-btn" data-view="fixed" onclick="RealityApp.navigate('fixed')">👾 固定費討伐</button>
         <button class="nav-btn" data-view="retirement" onclick="RealityApp.navigate('retirement')">🕳️ 老後資金</button>
         <button class="nav-btn" data-view="education" onclick="RealityApp.navigate('education')">🐉 教育費</button>
+        <button class="nav-btn" data-view="shop" onclick="RealityApp.navigate('shop')">🏪 武器屋</button>
         <button class="nav-btn" data-view="codex" onclick="RealityApp.navigate('codex')">📖 統計図鑑</button>
       </nav>
     </div>
@@ -40,81 +61,67 @@
   <main class="container">
     <!-- ==================== HOME VIEW ==================== -->
     <section id="view-home" class="view-section active">
-      <div class="rpg-window" style="margin-bottom: 32px;">
-        <div class="hero-grid">
-          <div>
-            <span class="tag tag-gold" style="margin-bottom: 12px;">政府統計 × 人生シミュレーションRPG</span>
-            <h1 class="hero-title">お金と人生の<span class="accent">「見たくない現実」</span>を、RPGで攻略せよ。</h1>
-            <p class="hero-lead">
-              国税庁・総務省・厚労省・文科省などの日本政府統計データをもとに、あなたの家計と人生をRPGステータス化。
-              新登場の<strong>「日本・都道府県×世帯ガチャ 人生サバイバル」</strong>から、コマンド選択で魔王を倒すマネーバトルまで、遊びながら現実を直視しよう。
-            </p>
-            <div class="hero-actions">
-              <button class="btn btn-primary" onclick="RealityApp.navigate('world-life')">🇯🇵 日本人生RPGを遊ぶ（NEW）</button>
-              <button class="btn btn-secondary" onclick="document.getElementById('quest-list').scrollIntoView({behavior:'smooth'})">⚔ 全クエストを見る</button>
-            </div>
+      <!-- Compact Adventurer Status Bar -->
+      <div class="status-box" style="margin-bottom: 18px; padding: 12px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:6px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong id="adv-lv" style="font-family:var(--font-mono); color:var(--gold);">Lv.1</strong>
+            <span id="adv-title" style="font-size:0.86rem; font-weight:700;">現実逃避の村人</span>
           </div>
-
-          <div class="status-box">
-            <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--cyan); margin-bottom:10px;">ADVENTURER STATUS // 冒険の記録</div>
-            <div class="status-row">
-              <span style="color:var(--text-muted);">レベル</span>
-              <strong id="adv-lv" style="font-family:var(--font-mono); color:var(--gold); font-size:1.15rem;">Lv.1</strong>
-            </div>
-            <div class="status-row">
-              <span style="color:var(--text-muted);">称号</span>
-              <strong id="adv-title" style="font-size:0.9rem;">村人</strong>
-            </div>
-            <div class="status-row">
-              <span style="color:var(--text-muted);">クエスト制覇</span>
-              <strong id="adv-count" style="font-family:var(--font-mono);">0 / 6</strong>
-            </div>
-            <div class="bar-track" style="margin-top:8px;">
-              <div id="adv-xp-bar" class="bar-fill xp" style="width: 0%;"></div>
-            </div>
-          </div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">クエスト攻略：<strong id="adv-count" style="font-family:var(--font-mono); color:var(--cyan);">0 / 7</strong></div>
+        </div>
+        <div class="bar-track" style="height:8px;">
+          <div id="adv-xp-bar" class="bar-fill xp" style="width: 0%;"></div>
         </div>
       </div>
 
-      <!-- 3-Second Instant Gacha Banner (Viral Hook) -->
-      <div class="rpg-card" style="margin-bottom: 30px; border-color: rgba(245, 197, 66, 0.45); background: linear-gradient(135deg, rgba(245,197,66,0.08), var(--bg-panel));">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-          <span class="tag tag-gold">⚡ 3秒で遊べる・SNSで話題</span>
-          <button class="btn btn-cyan btn-sm" onclick="RealityApp.rollQuickGacha()">🎲 もう1回ガチャを引く</button>
+      <!-- First-View Hero + 3-Sec Instant Gacha -->
+      <div class="rpg-window" style="margin-bottom: 28px; padding: 24px;">
+        <span class="tag tag-gold" style="margin-bottom: 10px;">日本政府統計 × 令和サバイバルRPG</span>
+        <h1 class="hero-title" style="margin-bottom: 10px;">その給料明細、<span class="accent">HP削られてます。</span></h1>
+        <p class="hero-lead" style="margin-bottom: 18px; font-size: 0.94rem;">
+          国税庁・総務省・厚労省のガチデータで、あなたの家計と人生を強制ステータス化。まずは3秒ガチャで運試し！
+        </p>
+
+        <div class="rpg-card" style="border-color: rgba(245, 197, 66, 0.5); background: rgba(6, 9, 19, 0.65); padding: 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <span class="tag tag-gold">⚡ 3秒・日本人生ガチャ（47都道府県×世帯×職業）</span>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.rollQuickGacha()">🎲 もう1回引く</button>
+          </div>
+          <div id="quick-gacha-result"></div>
         </div>
-        <div id="quick-gacha-result"></div>
       </div>
 
       <!-- Quest Grid -->
-      <div id="quest-list" style="margin-bottom: 36px;">
+      <div id="quest-list" style="margin-bottom: 32px;">
         <h2 class="section-heading">クエストを えらんでください</h2>
         <div class="grid-3">
           <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('world-life')">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <span class="tag tag-gold">NEW・47都道府県</span>
+                <span class="tag tag-gold">一番人気・47都道府県</span>
                 <span id="badge-clear-world-life" class="tag">⚔ 未挑戦</span>
               </div>
-              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">🇯🇵 日本・人生サバイバル</h3>
-              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
-                47都道府県×世帯年収×職業ガチャ！全国偏差値と上位%を競う、日本政府統計ベースの人生RPG。
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.12rem;">🇯🇵 日本・人生サバイバル</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">
+                47都道府県×世帯×職業＋時代トレンド！暴落や結婚を乗り越え、全国偏差値と隠しレア称号を狙え。
               </p>
             </div>
-            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ 人生をはじめる</div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ 人生をはじめる</div>
           </article>
 
           <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('tax')">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <span class="tag tag-crimson">NEW・手取りの現実</span>
+                <span class="tag tag-crimson">手取りの現実</span>
                 <span id="badge-clear-tax" class="tag">⚔ 未挑戦</span>
               </div>
-              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">💸 税金・社保スライム診断</h3>
-              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
-                額面年収から所得税・住民税・社会保険料でいくら奪われているか一撃で可視化！節税スキルで反撃。
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.12rem;">💸 給与明細ダンジョン</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">
+                額面から消えた金の行方！天引きスライム（社保・税金）の吸収額を一撃で暴き、節税魔法で反撃。
               </p>
             </div>
-            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ 手取りを直視する</div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ 手取りを直視する</div>
           </article>
 
           <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('mortgage')">
@@ -123,12 +130,12 @@
                 <span class="tag tag-cyan">金利バトル</span>
                 <span id="badge-clear-mortgage" class="tag">⚔ 未挑戦</span>
               </div>
-              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">🏠 住宅ローン耐久クエスト</h3>
-              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
-                金利+1.5%時代の「金利魔王」と対決！借り換え・繰上返済・固定化スキルで家計HPを守り抜け。
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.12rem;">🏠 変動金利の魔王城</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">
+                金利+1.5%で家計は耐えられるか？借り換え・繰上返済・固定化スキルで金利魔王を迎撃せよ。
               </p>
             </div>
-            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ バトル開始</div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ バトル開始</div>
           </article>
 
           <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('income')">
@@ -137,12 +144,12 @@
                 <span class="tag tag-cyan">インフレ防衛</span>
                 <span id="badge-clear-income" class="tag">⚔ 未挑戦</span>
               </div>
-              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">📈 生涯年収インフレ</h3>
-              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
-                国税庁統計と比較しつつ、インフレ魔王による実質目減りを可視化。転職・副業・新NISAで反撃！
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.12rem;">📈 生涯年収インフレ</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">
+                国税庁統計と比較しつつ、ステルス値上げによる実質目減りを可視化。転職＆新NISAで反撃！
               </p>
             </div>
-            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ バトル開始</div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ バトル開始</div>
           </article>
 
           <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('fixed')">
@@ -151,12 +158,12 @@
                 <span class="tag tag-emerald">装備で討伐</span>
                 <span id="badge-clear-fixed" class="tag">⚔ 未挑戦</span>
               </div>
-              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">👾 固定費討伐クエスト</h3>
-              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
-                総務省「家計調査」と通信費・保険・サブスクを比較！格安SIMの衣などの装備でモンスターを撃破。
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.12rem;">👾 固定費パラサイト討伐</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">
+                気づかぬうちにHPを吸う通信費・保険・幽霊サブスク！総務省統計と比較して最優先で撃破せよ。
               </p>
             </div>
-            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ 討伐に向かう</div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ 討伐に向かう</div>
           </article>
 
           <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('retirement')">
@@ -165,35 +172,49 @@
                 <span class="tag tag-cyan">資産グラフ付</span>
                 <span id="badge-clear-retirement" class="tag">⚔ 未挑戦</span>
               </div>
-              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">🕳️ 老後資金ダンジョン</h3>
-              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
-                95歳まで資産が尽きないかリアルタイムグラフで検証。厚労省・総務省データで長寿リスクを攻略。
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.12rem;">🕳️ 老後2000万の虚無</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">
+                何歳で貯金が0円になるかリアルタイムグラフで予言！長寿国・日本の老後ダンジョンを攻略。
               </p>
             </div>
-            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ ダンジョン潜入</div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ ダンジョン潜入</div>
           </article>
 
           <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('education')">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <span class="tag tag-gold">NEW</span>
+                <span class="tag tag-gold">文科省統計</span>
                 <span id="badge-clear-education" class="tag">⚔ 未挑戦</span>
               </div>
-              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">🐉 子育て・教育費クエスト</h3>
-              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
-                文科省「子供の学習費調査」ベースで幼稚園〜大学の進路ルートを選択。教育費ドラゴンの総額を暴け！
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.12rem;">🐉 教育費ドラゴン診断</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">
+                幼稚園〜大学の進路ルートを選択！子ども1人800万〜2,300万円のリアル総額を暴き出せ。
               </p>
             </div>
-            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ ルート診断</div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ ルート診断</div>
+          </article>
+
+          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('shop')" style="border-color:rgba(245,197,66,0.4);">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag tag-gold">現実の攻略装備</span>
+                <span class="tag tag-emerald">PR</span>
+              </div>
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.12rem;">🏪 現実の武器屋</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">
+                借り換え・無料FP相談・新NISA・格安SIM・年収査定など、現実世界で家計HPを回復する公式装備一覧。
+              </p>
+            </div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ 武器屋をのぞく</div>
           </article>
         </div>
       </div>
 
       <!-- Daily Event Gacha -->
       <div class="rpg-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
           <h2 class="section-heading" style="margin:0;">🎲 今日の現実イベントガチャ</h2>
-          <button class="btn btn-cyan btn-sm" onclick="RealityApp.drawDailyEvent()">もう1回イベントを引く</button>
+          <button class="btn btn-cyan btn-sm" onclick="RealityApp.drawDailyEvent()">もう1回引く</button>
         </div>
         <div id="daily-event-result" class="dialogue-box" style="margin-top:0;"></div>
       </div>
@@ -204,9 +225,9 @@
       <div id="world-life-root"></div>
     </section>
 
-    <!-- ==================== TAX SLIME VIEW (NEW) ==================== -->
+    <!-- ==================== TAX SLIME VIEW ==================== -->
     <section id="view-tax" class="view-section">
-      <h2 class="section-heading">💸 手取りの現実（vs 税金・社保スライム）</h2>
+      <h2 class="section-heading">💸 給与明細ダンジョン（vs 天引きスライム）</h2>
       <div class="sim-layout">
         <div class="rpg-card">
           <div class="control-group">
@@ -221,8 +242,8 @@
                 <span class="cmd-sub">所得控除で所得税・住民税を軽減</span>
               </button>
               <button class="cmd-btn" onclick="RealityApp.toggleSkill('tax','furusato',this)">
-                <span class="cmd-title">🎁 ふるさと納税の術</span>
-                <span class="cmd-sub">実質2,000円で返礼品を奪還</span>
+                <span class="cmd-title">🎁 ふるさと納税の錬金術</span>
+                <span class="cmd-sub">実質2,000円で米・日用品を召喚</span>
               </button>
             </div>
           </div>
@@ -230,7 +251,7 @@
 
         <div class="battle-stage">
           <div id="tax-monster" class="monster-sprite">🫠</div>
-          <div class="monster-name">税金・社会保険料スライム</div>
+          <div class="monster-name">天引きスライム（社保＆住民税）</div>
           <div id="t-title" class="tag tag-gold" style="margin-bottom:12px;">称号</div>
           <div class="status-row"><span>手取り防衛ゲージ</span><strong id="t-hp-text" style="font-family:var(--font-mono);">手取り率 78%</strong></div>
           <div class="bar-track"><div id="t-hp-bar" class="bar-fill hp-high" style="width:78%;"></div></div>
@@ -243,8 +264,13 @@
           </div>
 
           <div id="t-dialogue" class="dialogue-box"></div>
+          <div id="t-action-panel"></div>
           <div class="stat-source-box" style="text-align:left;">
-            <strong>公的統計：</strong>財務省「国民負担率」は近年45%前後で推移。年収が上がるほど累進課税により手取り率は低下します。
+            <strong>公的統計：</strong>財務省「国民負担率」は近年45%前後。給与天引きに加え事業主負担社保や消費税を含めると実質「五公五民」です。
+          </div>
+          <div class="share-bar">
+            <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('tax')">𝕏 で現実を叫ぶ</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('tax')">🖼️ 結果カード保存</button>
           </div>
         </div>
       </div>
@@ -252,7 +278,7 @@
 
     <!-- ==================== MORTGAGE QUEST VIEW ==================== -->
     <section id="view-mortgage" class="view-section">
-      <h2 class="section-heading">🏠 住宅ローン耐久クエスト（vs 金利魔王）</h2>
+      <h2 class="section-heading">🏠 変動金利の魔王城（vs 金利魔王）</h2>
       <div class="sim-layout">
         <div class="rpg-card">
           <div class="control-group">
@@ -285,7 +311,7 @@
               </button>
               <button class="cmd-btn" onclick="RealityApp.toggleSkill('mortgage','fixed',this)">
                 <span class="cmd-title">🛡️ 固定金利バリア</span>
-                <span class="cmd-sub">金利上昇ダメージ無効</span>
+                <span class="cmd-sub">金利+0.7%だが上昇無効</span>
               </button>
             </div>
           </div>
@@ -306,11 +332,13 @@
           </div>
 
           <div id="m-dialogue" class="dialogue-box"></div>
+          <div id="m-action-panel"></div>
           <div class="stat-source-box" style="text-align:left;">
-            <strong>公的統計：</strong>住宅金融支援機構「2024年度フラット35利用者調査」によると、平均世帯年収は669万円、土地付注文住宅の借入平均は4,251万円（年収倍率7.5倍）。
+            <strong>公的統計：</strong>住宅金融支援機構「2024年度フラット35利用者調査」の平均世帯年収は669万円、土地付注文住宅の借入平均は4,251万円（年収倍率7.5倍）。
           </div>
           <div class="share-bar">
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('mortgage')">🖼️ 結果カード(PNG)保存</button>
+            <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('mortgage')">𝕏 で現実を叫ぶ</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('mortgage')">🖼️ 結果カード保存</button>
           </div>
         </div>
       </div>
@@ -372,11 +400,13 @@
           </div>
 
           <div id="i-dialogue" class="dialogue-box"></div>
+          <div id="i-action-panel"></div>
           <div class="stat-source-box" style="text-align:left;">
             <strong>公的統計：</strong>国税庁「令和6年分 民間給与実態統計調査」の平均給与は478万円（正社員545万円）。
           </div>
           <div class="share-bar">
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('income')">🖼️ 結果カード(PNG)保存</button>
+            <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('income')">𝕏 で現実を叫ぶ</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('income')">🖼️ 結果カード保存</button>
           </div>
         </div>
       </div>
@@ -384,7 +414,7 @@
 
     <!-- ==================== FIXED COST VIEW ==================== -->
     <section id="view-fixed" class="view-section">
-      <h2 class="section-heading">👾 固定費討伐クエスト（vs 固定費モンスター軍団）</h2>
+      <h2 class="section-heading">👾 固定費パラサイト討伐クエスト</h2>
       <div class="sim-layout">
         <div class="rpg-card">
           <div class="control-group">
@@ -429,7 +459,7 @@
 
         <div class="battle-stage">
           <div id="fixed-monster" class="monster-sprite">👾</div>
-          <div class="monster-name">固定費モンスター軍団</div>
+          <div class="monster-name">固定費パラサイト軍団</div>
           <div id="f-title" class="tag tag-gold" style="margin-bottom:12px;">称号</div>
           <div class="status-row"><span>家計ののこりHP</span><strong id="f-hp-text" style="font-family:var(--font-mono);">55 / 100</strong></div>
           <div class="bar-track"><div id="f-hp-bar" class="bar-fill hp-mid" style="width:55%;"></div></div>
@@ -442,9 +472,11 @@
           </div>
 
           <div id="f-dialogue" class="dialogue-box"></div>
+          <div id="f-action-panel"></div>
           <div id="f-stat-compare" class="stat-source-box" style="text-align:left;"></div>
           <div class="share-bar">
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('fixed')">🖼️ 結果カード(PNG)保存</button>
+            <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('fixed')">𝕏 で現実を叫ぶ</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('fixed')">🖼️ 結果カード保存</button>
           </div>
         </div>
       </div>
@@ -452,7 +484,7 @@
 
     <!-- ==================== RETIREMENT VIEW ==================== -->
     <section id="view-retirement" class="view-section">
-      <h2 class="section-heading">🕳️ 老後資金ダンジョン（95歳サバイバル）</h2>
+      <h2 class="section-heading">🕳️ 老後2000万の虚無（95歳サバイバル）</h2>
       <div class="sim-layout">
         <div class="rpg-card">
           <div class="control-group">
@@ -479,7 +511,7 @@
 
         <div class="battle-stage">
           <div class="monster-sprite">🕳️</div>
-          <div class="monster-name">老後不安の魔物</div>
+          <div class="monster-name">老後2000万の虚無（アビス）</div>
           <div id="r-title" class="tag tag-gold" style="margin-bottom:12px;">称号</div>
           <div class="status-row"><span>老後サバイバルHP</span><strong id="r-hp-text" style="font-family:var(--font-mono);">75 / 100</strong></div>
           <div class="bar-track"><div id="r-hp-bar" class="bar-fill hp-high" style="width:75%;"></div></div>
@@ -496,19 +528,21 @@
           </div>
 
           <div id="r-dialogue" class="dialogue-box"></div>
+          <div id="r-action-panel"></div>
           <div class="stat-source-box" style="text-align:left;">
             <strong>公的統計：</strong>総務省「家計調査（2024年）」では、65歳以上夫婦無職世帯の消費支出は月256,521円（可処分所得との不足分 月34,058円）。
           </div>
           <div class="share-bar">
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('retirement')">🖼️ 結果カード(PNG)保存</button>
+            <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('retirement')">𝕏 で現実を叫ぶ</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('retirement')">🖼️ 結果カード保存</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== EDUCATION QUEST VIEW (NEW) ==================== -->
+    <!-- ==================== EDUCATION QUEST VIEW ==================== -->
     <section id="view-education" class="view-section">
-      <h2 class="section-heading">🐉 子育て・教育費クエスト（vs 教育費ドラゴン）</h2>
+      <h2 class="section-heading">🐉 教育費ドラゴン診断</h2>
       <div class="sim-layout">
         <div class="rpg-card">
           <div class="control-group">
@@ -571,21 +605,32 @@
           </div>
 
           <div id="e-dialogue" class="dialogue-box"></div>
+          <div id="e-action-panel"></div>
           <div class="stat-source-box" style="text-align:left;">
             <strong>公的統計：</strong>文部科学省「子供の学習費調査」および日本政策金融公庫「教育費負担の実態調査」の平均値をもとに算出。
           </div>
           <div class="share-bar">
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('education')">🖼️ 結果カード(PNG)保存</button>
+            <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('education')">𝕏 で現実を叫ぶ</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('education')">🖼️ 結果カード保存</button>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ==================== WEAPON SHOP VIEW (MONETIZATION) ==================== -->
+    <section id="view-shop" class="view-section">
+      <h2 class="section-heading">🏪 現実の武器屋（公式攻略装備・PR）</h2>
+      <p style="color:var(--text-secondary); margin-bottom:20px;">
+        ゲーム内の対策スキルを「現実世界」で発動するための公式サービス一覧です（※各リンクにはPR・アフィリエイト広告を含みます）。
+      </p>
+      <div id="shop-grid" class="grid-3"></div>
     </section>
 
     <!-- ==================== STATS CODEX VIEW ==================== -->
     <section id="view-codex" class="view-section">
       <h2 class="section-heading">📖 公的統計データ図鑑（現実の書）</h2>
       <p style="color:var(--text-secondary); margin-bottom:22px;">
-        本サイトの全クエストで使用している政府統計・国際機関データの出典一覧です。計算はすべてブラウザ内で完結し、外部送信は行われません。
+        本サイトの全クエストで使用している日本政府統計の出典一覧です。計算はすべてブラウザ内で完結し、外部送信は行われません。
       </p>
       <div id="codex-grid" class="grid-2"></div>
     </section>
@@ -595,23 +640,25 @@
     <div class="footer-inner">
       <div class="footer-links">
         <button onclick="RealityApp.navigate('home')">ホーム</button>
-        <button onclick="RealityApp.navigate('world-life')">世界転生RPG</button>
-        <button onclick="RealityApp.navigate('mortgage')">住宅ローン耐久</button>
-        <button onclick="RealityApp.navigate('income')">生涯年収インフレ</button>
+        <button onclick="RealityApp.navigate('world-life')">日本人生RPG</button>
+        <button onclick="RealityApp.navigate('tax')">手取り診断</button>
+        <button onclick="RealityApp.navigate('mortgage')">住宅ローン</button>
+        <button onclick="RealityApp.navigate('income')">生涯年収</button>
         <button onclick="RealityApp.navigate('fixed')">固定費討伐</button>
         <button onclick="RealityApp.navigate('retirement')">老後資金</button>
-        <button onclick="RealityApp.navigate('education')">子育て・教育費</button>
+        <button onclick="RealityApp.navigate('education')">教育費</button>
+        <button onclick="RealityApp.navigate('shop')">現実の武器屋</button>
         <button onclick="RealityApp.navigate('codex')">公的統計データ図鑑</button>
       </div>
       <div>
-        ※本サイトのシミュレーション結果は公的統計に基づく概算モデルであり、将来の運用成果や家計収支を保証するものではありません。
+        ※本サイトのシミュレーション結果は政府統計に基づく概算モデルであり、将来の運用成果や家計収支を保証するものではありません。
       </div>
       <div>© 2026 現実直視RPG</div>
     </div>
   </footer>
 
-  <script src="assets/stats-data.js"></script>
-  <script src="assets/world-life.js"></script>
-  <script src="assets/app.js"></script>
+  <script src="assets/stats-data.js" defer></script>
+  <script src="assets/world-life.js" defer></script>
+  <script src="assets/app.js" defer></script>
 </body>
 </html>

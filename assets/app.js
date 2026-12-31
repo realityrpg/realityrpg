@@ -1,6 +1,6 @@
-// 現実直視RPG v2.0 メインアプリケーション
+// 現実直視RPG v3.0 メインアプリケーション（10体AI会議統合版）
 window.RealityApp = (() => {
-  const STORAGE_KEY = 'realityrpg_v2_progress';
+  const STORAGE_KEY = 'realityrpg_v3_progress';
   const QUEST_IDS = ['world-life', 'tax', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
 
   let progress = loadProgress();
@@ -13,16 +13,14 @@ window.RealityApp = (() => {
 
   function loadProgress() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (raw && Array.isArray(raw.cleared)) return { cleared: raw.cleared };
     } catch (_) {}
     return { cleared: [] };
   }
 
   function saveProgress() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (_) {}
   }
 
   function markQuestCleared(id) {
@@ -40,13 +38,14 @@ window.RealityApp = (() => {
     const pct = Math.round((count / total) * 100);
 
     const titles = [
-      '村人（現実をまだ知らない）',
+      '現実逃避の村人（明細を見ない）',
       '見習い戦士（現実の一端を目撃）',
-      '家計の冒険者（数字と向き合い始めた）',
-      '資産防衛ナイト（対策スキル習得）',
-      '統計の賢者（公的データを使いこなす）',
-      '現実直視マスター（全クエスト制覇！）',
-      '伝説のリアル攻略王（完全制覇！）'
+      'ポイ活と節約の放浪騎士',
+      '家計防衛ナイト（対策スキル習得）',
+      '統計の賢者（政府データを使いこなす）',
+      'インフレに抗う資産戦士',
+      '現実直視マスター（ほぼ制覇！）',
+      '資本主義のバグを見抜いた伝説の賢者'
     ];
     const title = titles[Math.min(count, titles.length - 1)];
 
@@ -63,17 +62,20 @@ window.RealityApp = (() => {
       const badge = document.getElementById(`badge-clear-${id}`);
       if (badge) {
         const isCleared = progress.cleared.includes(id);
-        badge.textContent = isCleared ? '✅ クリア済' : '⚔ 未挑戦';
+        badge.textContent = isCleared ? '✅ 攻略済' : '⚔ 未挑戦';
         badge.className = isCleared ? 'tag tag-emerald' : 'tag';
       }
     });
   }
 
-  // Navigation
-  function navigate(viewId) {
-    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+  // URLハッシュルーティング対応
+  function navigate(viewId, pushHash = true) {
     const target = document.getElementById(`view-${viewId}`);
-    if (target) target.classList.add('active');
+    if (!target) viewId = 'home';
+
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+    const activeEl = document.getElementById(`view-${viewId}`);
+    if (activeEl) activeEl.classList.add('active');
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.view === viewId);
@@ -82,29 +84,20 @@ window.RealityApp = (() => {
     const navLinks = document.getElementById('nav-links');
     if (navLinks) navLinks.classList.remove('open');
 
+    if (pushHash && location.hash !== `#${viewId}`) {
+      history.pushState(null, '', `#${viewId}`);
+    }
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (viewId === 'world-life' && window.WorldLifeGame) {
-      window.WorldLifeGame.render();
-    } else if (viewId === 'tax') {
-      calcTax();
-      markQuestCleared('tax');
-    } else if (viewId === 'mortgage') {
-      calcMortgage();
-      markQuestCleared('mortgage');
-    } else if (viewId === 'income') {
-      calcIncome();
-      markQuestCleared('income');
-    } else if (viewId === 'fixed') {
-      calcFixed();
-      markQuestCleared('fixed');
-    } else if (viewId === 'retirement') {
-      calcRetirement();
-      markQuestCleared('retirement');
-    } else if (viewId === 'education') {
-      calcEducation();
-      markQuestCleared('education');
-    }
+    if (viewId === 'world-life' && window.WorldLifeGame) window.WorldLifeGame.render();
+    else if (viewId === 'tax') calcTax();
+    else if (viewId === 'mortgage') calcMortgage();
+    else if (viewId === 'income') calcIncome();
+    else if (viewId === 'fixed') calcFixed();
+    else if (viewId === 'retirement') calcRetirement();
+    else if (viewId === 'education') calcEducation();
+    else if (viewId === 'shop') renderShop();
   }
 
   function toggleMobileMenu() {
@@ -126,19 +119,58 @@ window.RealityApp = (() => {
     return 'hp-low';
   }
 
+  function weightedPick(list) {
+    const total = list.reduce((s, x) => s + (x.weight || 1), 0);
+    let r = Math.random() * total;
+    for (const item of list) {
+      r -= (item.weight || 1);
+      if (r <= 0) return item;
+    }
+    return list[list.length - 1];
+  }
+
+  // 💰 RPGコマンド型・現実の対策アクション（PR導線）ビルダー
+  function renderActionPanel(containerId, { offerKey, customHeadline, urgentFp = false }) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const offers = window.REALITY_STATS.affiliateOffers;
+    const mainOffer = offers[offerKey];
+    const fpOffer = offers.fp_consult;
+
+    let html = '';
+    if (mainOffer) {
+      html += `
+        <div class="dialogue-box" style="border-color: var(--gold); margin-top: 12px;">
+          <div style="font-size:0.78rem; color:var(--gold); font-weight:700; margin-bottom:4px;">⚔ 現実世界で装備を発動する（PR）</div>
+          <div style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:10px;">${customHeadline || mainOffer.desc}</div>
+          <a class="btn btn-primary btn-sm" style="width:100%;" href="${mainOffer.url}" target="_blank" rel="noopener noreferrer sponsored">▶ ${mainOffer.cta}</a>
+        </div>
+      `;
+    }
+    if (urgentFp && offerKey !== 'fp_consult') {
+      html += `
+        <div class="dialogue-box" style="border-color: var(--crimson); background: rgba(248,113,113,0.08); margin-top: 10px;">
+          <div style="font-size:0.78rem; color:var(--crimson); font-weight:700; margin-bottom:4px;">🆘 緊急クエスト：HP危険水域！</div>
+          <div style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:8px;">このまま放置すると家計ダメージが拡大中。ギルドの賢者（無料FP）に処方箋を作ってもらおう。</div>
+          <a class="btn btn-secondary btn-sm" style="width:100%; border-color:var(--crimson);" href="${fpOffer.url}" target="_blank" rel="noopener noreferrer sponsored">🧙 ${fpOffer.cta}</a>
+        </div>
+      `;
+    }
+    el.innerHTML = html;
+  }
+
   // =========================
-  // ⚡ 3秒・日本人生ガチャ（トップ最上部バズ導線）
+  // ⚡ 3秒・日本人生ガチャ（厚労省比率に準拠）
   // =========================
   let lastQuickGacha = null;
   function rollQuickGacha() {
     const regions = window.REALITY_STATS.regions;
     const region = regions[Math.floor(Math.random() * regions.length)];
-    const fList = window.REALITY_STATS.familyTiers;
-    const family = fList[Math.floor(Math.random() * fList.length)];
+    const family = weightedPick(window.REALITY_STATS.familyTiers);
     const jobs = window.REALITY_STATS.jobs;
     const job = jobs[Math.floor(Math.random() * jobs.length)];
     const estSalary = Math.round(region.avgSalary * job.mult);
-    const estNetLife = Math.round((estSalary * 0.78 * 38) / 100) / 10; // 億円目安
+    const estNetLife = Math.round((estSalary * 0.78 * 38) / 100) / 10;
     const hensachi = Math.min(76, Math.max(38, (44 + (estSalary - 450) * 0.045 + (family.startMoney * 0.03) - (region.costIndex - 1) * 8))).toFixed(1);
 
     lastQuickGacha = { region, family, job, estSalary, estNetLife, hensachi };
@@ -147,12 +179,11 @@ window.RealityApp = (() => {
     el.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
         <div>
-          <div style="font-size:0.8rem; color:var(--gold); font-weight:700; margin-bottom:4px;">⚡ あなたの日本人生ガチャ結果</div>
-          <div style="font-size:1.15rem; font-weight:700; margin-bottom:4px;">
+          <div style="font-size:1.12rem; font-weight:700; margin-bottom:4px;">
             ${region.icon} ${region.name} × ${family.label} × ${job.icon}${job.name}
           </div>
-          <div style="font-size:0.88rem; color:var(--text-secondary);">
-            推定年収 <strong>${estSalary}万円</strong> ／ 生涯手取り予測 <strong>約${estNetLife}億円</strong> ／ スタート偏差値 <strong style="color:var(--gold);">${hensachi}</strong>
+          <div style="font-size:0.86rem; color:var(--text-secondary);">
+            推定年収 <strong>${estSalary}万円</strong> ／ 生涯手取り予測 <strong>約${estNetLife}億円</strong> ／ スタート偏差値 <strong style="color:var(--gold); font-size:1.05rem;">${hensachi}</strong>
           </div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -166,20 +197,25 @@ window.RealityApp = (() => {
   function shareQuickGacha() {
     if (!lastQuickGacha) return;
     const g = lastQuickGacha;
-    const text = `【3秒・日本人生ガチャ】\n${g.region.icon}${g.region.name} × ${g.family.label} × ${g.job.icon}${g.job.name} を引いた！\n推定年収${g.estSalary}万円／スタート偏差値${g.hensachi}\n#現実直視RPG #日本人生ガチャ`;
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent('https://realityrpg.pages.dev/')}`, '_blank');
+    const tsukkomi = parseFloat(g.hensachi) >= 62
+      ? '完全に勝ち組スタート引いたわ、すまんな'
+      : parseFloat(g.hensachi) <= 46
+        ? 'これ詰んでない？誰かリセマラさせてくれ…'
+        : '令和のリアルすぎて笑えないんだが';
+    const text = `【3秒・日本人生ガチャ】\n${g.region.icon}${g.region.name} × ${g.family.label} × ${g.job.icon}${g.job.name} を引いた！\nスタート偏差値 ${g.hensachi}「${tsukkomi}」\nあなたの出身県は何モード？👇\n#現実直視RPG #日本人生ガチャ`;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent('https://realityrpg.pages.dev/')}`, '_blank', 'noopener,noreferrer');
   }
 
   // =========================
-  // 💸 手取りの現実（税金・社保スライム診断）
+  // 💸 手取りの現実（天引きスライム診断）
   // =========================
   function calcTax() {
-    const gross = Number(document.getElementById('t-gross').value); // 万円
+    const gross = Number(document.getElementById('t-gross').value);
     document.getElementById('t-gross-val').textContent = `${gross.toLocaleString()}万円`;
 
-    // 日本の概算モデル（社会保険料約15% + 所得税累進 + 住民税10%）
-    const shaho = Math.round(gross * 0.148);
-    const taxable = Math.max(0, gross - shaho - 160);
+    const shaho = Math.min(135, Math.round(gross * 0.148));
+    const salaryDed = gross <= 162.5 ? 55 : gross <= 360 ? gross * 0.3 + 8 : gross <= 660 ? gross * 0.2 + 44 : gross <= 850 ? gross * 0.1 + 110 : 195;
+    const taxable = Math.max(0, gross - shaho - salaryDed - 48);
     let incomeTax = 0;
     if (taxable <= 195) incomeTax = taxable * 0.05;
     else if (taxable <= 330) incomeTax = taxable * 0.10 - 9.75;
@@ -210,8 +246,15 @@ window.RealityApp = (() => {
     document.getElementById('t-shaho').textContent = `-${shaho.toLocaleString()}万円`;
     document.getElementById('t-tax').textContent = `-${(incomeTax + residentTax).toLocaleString()}万円`;
 
-    document.getElementById('t-title').textContent = takeHomePct <= 72 ? '累進課税の洗礼を受ける高所得勇者' : takeHomePct <= 78 ? '社保スライムに削られる現役戦士' : '手取り率を死守する堅実市民';
-    document.getElementById('t-dialogue').textContent = `額面 ${gross}万円のうち、年間 ${totalTax}万円（月約${Math.round(totalTax * 10000 / 12).toLocaleString()}円）が税金・社会保険料として引かれている！${saved > 0 ? `（節税スキルで年約+${saved}万円を防衛中！）` : '下の節税スキルで反撃しよう。'}`;
+    document.getElementById('t-title').textContent = takeHomePct <= 72 ? '国庫を支える納税の聖騎士（手取りに泣く）' : takeHomePct <= 78 ? '天引きスライムに削られる現役戦士' : '手取り率を死守する堅実市民';
+    document.getElementById('t-dialogue').textContent = `▶ 天引きスライムの先制攻撃！あなたの額面 ${gross}万円から年間 ${totalTax}万円（月約${Math.round(totalTax * 10000 / 12).toLocaleString()}円）を容赦なく吸収した！${saved > 0 ? `（節税魔法で年約+${saved}万円を奪還中！）` : '事業主負担社保や消費税を含めると実質「五公五民」…下の節税スキルで反撃せよ！'}`;
+
+    renderActionPanel('t-action-panel', {
+      offerKey: sk.has('furusato') ? 'furusato' : 'nisa_account',
+      customHeadline: sk.size > 0
+        ? `節税スキル発動中！まずは実質2,000円で返礼品を奪還できる「ふるさと納税」から現実で装備しよう。`
+        : `何もしないと年間 ${totalTax}万円が天引きされ続ける。ふるさと納税＆新NISAで手取りを防衛しよう。`
+    });
   }
 
   // =========================
@@ -224,26 +267,27 @@ window.RealityApp = (() => {
     if (!box) return;
     box.innerHTML = `
       <div style="display:flex; align-items:flex-start; gap:14px;">
-        <div style="font-size:2.4rem; line-height:1;">${ev.icon}</div>
+        <div style="font-size:2.2rem; line-height:1;">${ev.icon}</div>
         <div>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
-            <strong style="font-size:1.05rem;">${ev.title}</strong>
+            <strong style="font-size:1rem;">${ev.title}</strong>
             <span class="tag ${ev.type === 'good' ? 'tag-emerald' : 'tag-crimson'}">${ev.impact}</span>
           </div>
-          <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">${ev.detail}</p>
+          <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${ev.detail}</p>
         </div>
       </div>
     `;
   }
 
   // =========================
-  // 1. 住宅ローン耐久クエスト
+  // スキル発動（現実の攻略クリア判定も連動）
   // =========================
   function toggleSkill(quest, skillId, btnEl) {
     const set = activeSkills[quest];
     if (set.has(skillId)) set.delete(skillId);
     else set.add(skillId);
     if (btnEl) btnEl.classList.toggle('active', set.has(skillId));
+    markQuestCleared(quest);
 
     if (quest === 'mortgage') { triggerShake('mortgage-monster'); calcMortgage(); }
     if (quest === 'income') { triggerShake('income-monster'); calcIncome(); }
@@ -259,6 +303,9 @@ window.RealityApp = (() => {
     return (P * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
   }
 
+  // =========================
+  // 1. 住宅ローン耐久クエスト
+  // =========================
   function calcMortgage() {
     let loan = Number(document.getElementById('m-loan').value);
     const years = Number(document.getElementById('m-years').value);
@@ -270,12 +317,11 @@ window.RealityApp = (() => {
     document.getElementById('m-rate-val').textContent = `${rate.toFixed(2)}%`;
     document.getElementById('m-income-val').textContent = `${income.toLocaleString()}万円`;
 
-    // スキル効果適用
     const sk = activeSkills.mortgage;
     let rateShock = 1.0;
     if (sk.has('refinance')) rate = Math.max(0.2, rate - 0.25);
     if (sk.has('prepay')) loan = Math.max(500, loan - 300);
-    if (sk.has('fixed')) rateShock = 0.0; // 固定金利化で金利上昇を無効化
+    if (sk.has('fixed')) { rate += 0.7; rateShock = 0.0; }
 
     const curMonthly = Math.round(pmt(loan, rate, years));
     const up10Monthly = Math.round(pmt(loan, rate + rateShock, years));
@@ -297,16 +343,22 @@ window.RealityApp = (() => {
     document.getElementById('m-diff15-total').textContent = `+${diff15TotalMan.toLocaleString()}万円`;
 
     let title = '金利魔王を退けた堅実勇者';
-    let msg = `金利上昇時の返済負担率は ${burdenPct.toFixed(1)}%。安全圏を維持している！`;
+    let msg = `▶ 金利上昇時の返済負担率は ${burdenPct.toFixed(1)}%。安全圏を維持している！`;
     if (hp < 35) {
-      title = '金利上昇で瀕死の勇者';
-      msg = `【GAME OVER寸前】返済負担率 ${burdenPct.toFixed(1)}%！手取りの大部分がローンに消える危険水域だ。下の対策コマンドを発動して反撃せよ！`;
+      title = '変動金利に震える35年ローン奴隷';
+      msg = `▶ 金利魔王の「利上げメラゾーマ」！返済負担率 ${burdenPct.toFixed(1)}%…もはや「家のために働く」状態だ！今すぐ対策コマンドで反撃せよ！`;
     } else if (hp < 65) {
-      title = '金利の波に揺れる戦士';
-      msg = `【WARNING】返済負担率 ${burdenPct.toFixed(1)}%。教育費やインフレと重なると家計HPが一気に削られる。`;
+      title = '金利の波に揺れるマイホーム戦士';
+      msg = `▶ 返済負担率 ${burdenPct.toFixed(1)}%。教育費やインフレと重なると家計HPが一気に削られる危険水域だ。`;
     }
     document.getElementById('m-title').textContent = title;
     document.getElementById('m-dialogue').textContent = msg;
+
+    renderActionPanel('m-action-panel', {
+      offerKey: 'mortgage_refinance',
+      customHeadline: `金利+1.0%で総返済額が +${diff10TotalMan.toLocaleString()}万円 増える試算。まずは無料の借り換え一括比較で削減額を確認しよう！`,
+      urgentFp: hp < 40
+    });
   }
 
   // =========================
@@ -337,8 +389,6 @@ window.RealityApp = (() => {
       realTotal += s / Math.pow(1 + infl, y);
     }
     const loss = Math.round(nominalTotal - realTotal);
-
-    // 積立投資の将来価値（年利4%実質ベース簡易計算）
     const r = 0.04 / 12;
     const months = yearsLeft * 12;
     const investFuture = Math.round((invest * ((Math.pow(1 + r, months) - 1) / r)));
@@ -358,20 +408,27 @@ window.RealityApp = (() => {
     document.getElementById('i-vs-avg').textContent = salary >= 478 ? `全国平均+${salary - 478}万円` : `全国平均-${478 - salary}万円`;
 
     let title = 'インフレを乗りこなす資産賢者';
-    let msg = `インフレによる目減り -${loss.toLocaleString()}万円に対し、投資と収入UPで十分に防衛できている！`;
+    let msg = `▶ インフレ目減り -${loss.toLocaleString()}万円に対し、投資と収入UPで十分に防衛できている！`;
     if (hp < 40) {
-      title = '現金が目減りし続ける給与戦士';
-      msg = `【DANGER】何もしないと実質価値が ${loss.toLocaleString()}万円も吹き飛ぶ！対策スキルをONにして反撃しよう。`;
+      title = '銀行預金が溶け続ける給与戦士';
+      msg = `▶ インフレ魔王の「ステルス値上げ」！何もしないと実質価値が ${loss.toLocaleString()}万円も吹き飛ぶ！`;
     } else if (hp < 70) {
       title = 'じわじわ削られる給与戦士';
-      msg = `【WARNING】名目年収は増えても、物価上昇で購買力が削られている。積立投資か年収UPの併用がカギ。`;
+      msg = `▶ 名目年収は増えても、物価上昇で購買力が削られている。新NISA増額か転職ブーストの併用がカギ！`;
     }
     document.getElementById('i-title').textContent = title;
     document.getElementById('i-dialogue').textContent = msg;
+
+    renderActionPanel('i-action-panel', {
+      offerKey: sk.has('career') ? 'career_change' : 'nisa_account',
+      customHeadline: sk.has('career')
+        ? `転職ブーストON！まずは3分で「今の自分の適正年収」を無料査定して市場価値を確認しよう。`
+        : `インフレ目減り -${loss.toLocaleString()}万円に対抗するには、新NISAでの長期積立が最強の盾になる！`
+    });
   }
 
   // =========================
-  // 3. 固定費討伐クエスト（既存バグ修正済）
+  // 3. 固定費討伐クエスト
   // =========================
   function calcFixed() {
     let mobile = Number(document.getElementById('f-mobile').value);
@@ -397,11 +454,11 @@ window.RealityApp = (() => {
     const tenYear = yearly * 10;
 
     const enemies = [
-      { name: 'スマホ通信費', val: mobile },
-      { name: '光回線・Wi-Fi', val: wifi },
-      { name: 'サブスク軍団', val: sub },
-      { name: '保険料ゴーレム', val: ins },
-      { name: 'その他固定費', val: other }
+      { name: 'スマホ通信費', val: mobile, offer: 'cheap_sim' },
+      { name: '光回線・Wi-Fi', val: wifi, offer: 'cheap_sim' },
+      { name: '幽霊サブスク軍団', val: sub, offer: 'cheap_sim' },
+      { name: '保険料ゴーレム', val: ins, offer: 'fp_consult' },
+      { name: 'その他固定費', val: other, offer: 'fp_consult' }
     ].sort((a, b) => b.val - a.val);
 
     const hp = Math.max(0, Math.min(100, Math.round(100 - (monthlyTotal / 650))));
@@ -415,24 +472,27 @@ window.RealityApp = (() => {
     document.getElementById('f-10yr').textContent = `${Math.round(tenYear / 10000).toLocaleString()}万円`;
     document.getElementById('f-boss').textContent = `${enemies[0].name} (${enemies[0].val.toLocaleString()}円)`;
 
-    // 統計比較（既存サイトの矛盾バグを完全修正）
     const commTotal = mobile + wifi;
     const avgComm = 11780;
     const diffComm = commTotal - avgComm;
-    const statNote = diffComm > 0
-      ? `通信費合計は ${commTotal.toLocaleString()}円で、総務省「家計調査」の全国平均（11,780円）より ${diffComm.toLocaleString()}円高い。格安SIM等で討伐の余地あり！`
+    document.getElementById('f-stat-compare').textContent = diffComm > 0
+      ? `通信費合計は ${commTotal.toLocaleString()}円で、総務省「家計調査」の全国平均（11,780円）より ${diffComm.toLocaleString()}円高い。格安SIMで即討伐せよ！`
       : `通信費合計は ${commTotal.toLocaleString()}円で、全国平均（11,780円）より ${Math.abs(diffComm).toLocaleString()}円低い。見事に討伐できている！`;
-    document.getElementById('f-stat-compare').textContent = statNote;
 
-    const saveMsg = savedMonthly > 0
-      ? `⚔ 装備効果発動！月 ${savedMonthly.toLocaleString()}円（10年で ${Math.round(savedMonthly * 120 / 10000).toLocaleString()}万円）のダメージをカット中！`
-      : `最大の敵は「${enemies[0].name}」。下の討伐装備をONにして固定費モンスターを撃破しよう！`;
-    document.getElementById('f-dialogue').textContent = saveMsg;
-    document.getElementById('f-title').textContent = hp >= 70 ? '固定費スレイヤー（優秀）' : hp >= 40 ? 'モンスターに囲まれ中（要注意）' : '固定費にHPを吸われ続ける旅人';
+    document.getElementById('f-dialogue').textContent = savedMonthly > 0
+      ? `▶ 装備効果発動！毎月 ${savedMonthly.toLocaleString()}円（10年で ${Math.round(savedMonthly * 120 / 10000).toLocaleString()}万円）の出血を止めた！`
+      : `▶ このまま放置すると毎月 -${monthlyTotal.toLocaleString()}円が消滅中！最優先ターゲット「${enemies[0].name}」を今すぐ討伐せよ！`;
+    document.getElementById('f-title').textContent = hp >= 70 ? '固定費スレイヤー（優秀）' : hp >= 40 ? 'パラサイトに囲まれ中（要注意）' : '解約し忘れたサブスクと保険の養分';
+
+    renderActionPanel('f-action-panel', {
+      offerKey: enemies[0].offer,
+      customHeadline: `あなたの最優先討伐ターゲットは「${enemies[0].name}（月${enemies[0].val.toLocaleString()}円）」。ここを倒すだけで10年間の家計ダメージが激減する！`,
+      urgentFp: hp < 40
+    });
   }
 
   // =========================
-  // 4. 老後資金ダンジョン（Canvasグラフ付）
+  // 4. 老後資金ダンジョン（高DPI Canvas対応）
   // =========================
   function calcRetirement() {
     const age = Number(document.getElementById('r-age').value);
@@ -448,22 +508,13 @@ window.RealityApp = (() => {
     document.getElementById('r-withdraw-val').textContent = `${withdraw}万円/月`;
 
     const points = [];
-    let bal = asset;
-    let at65 = asset;
-    let at90 = 0;
-    let zeroAge = null;
-
+    let bal = asset, at65 = asset, at90 = 0, zeroAge = null;
     for (let a = age; a <= 95; a++) {
       points.push({ age: a, val: Math.round(bal) });
       if (a === 65) at65 = Math.round(bal);
       if (a === 90) at90 = Math.round(bal);
       if (bal < 0 && zeroAge === null) zeroAge = a;
-
-      if (a < 65) {
-        bal = bal * (1 + yieldPct) + monthly * 12;
-      } else {
-        bal = bal * (1 + yieldPct * 0.5) - withdraw * 12;
-      }
+      bal = a < 65 ? bal * (1 + yieldPct) + monthly * 12 : bal * (1 + yieldPct * 0.5) - withdraw * 12;
     }
 
     const hp = zeroAge === null ? 90 : zeroAge >= 90 ? 75 : Math.max(0, Math.min(70, Math.round((zeroAge - 65) * 2.5)));
@@ -476,22 +527,35 @@ window.RealityApp = (() => {
     document.getElementById('r-at90').textContent = `${at90.toLocaleString()}万円`;
     document.getElementById('r-zero-age').textContent = zeroAge === null ? '95歳でも残る' : `${zeroAge}歳ごろ`;
 
-    document.getElementById('r-title').textContent = hp >= 75 ? '老後ダンジョン完全攻略（盤石）' : hp >= 40 ? '老後サバイバー（要対策）' : '老後破綻ルート突入中（危険）';
+    document.getElementById('r-title').textContent = hp >= 75 ? '老後2000万の虚無を完全攻略' : hp >= 40 ? '老後サバイバー（要対策）' : '老後破綻ルート突入中（危険）';
     document.getElementById('r-dialogue').textContent = zeroAge === null
-      ? `95歳時点でも資産が残る盤石の布陣！長寿リスクを完全に攻略している。`
-      : `【警告】このペースだと ${zeroAge}歳ごろに資産が尽きる見込み。積立額を増やすか、65歳以降の取り崩し額を調整しよう。`;
+      ? `▶ 予言の書：95歳時点でも資産が残る盤石の布陣！長寿リスクを完全に攻略している。`
+      : `▶ 予言の書が光った…「あなたは ${zeroAge}歳で 貯金0円になる」。平均寿命までまだ残っているのにどうする！？`;
 
     drawRetirementChart(points);
+    markQuestCleared('retirement');
+
+    renderActionPanel('r-action-panel', {
+      offerKey: zeroAge === null ? 'nisa_account' : 'fp_consult',
+      customHeadline: zeroAge === null
+        ? `盤石な老後プラン！新NISAの非課税枠を最大限に活用してさらに盤石にしよう。`
+        : `${zeroAge}歳での資金枯渇を回避せよ！無料FP相談であなた専用の老後ライフプラン表を作成しよう。`,
+      urgentFp: hp < 40
+    });
   }
 
   function drawRetirementChart(points) {
     const canvas = document.getElementById('retirement-chart');
     if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = 520, h = 190;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
     const ctx = canvas.getContext('2d');
-    const w = canvas.width, h = canvas.height;
+    ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
 
-    const padL = 56, padR = 16, padT = 18, padB = 30;
+    const padL = 58, padR = 16, padT = 18, padB = 30;
     const vals = points.map(p => p.val);
     const maxV = Math.max(1000, ...vals);
     const minV = Math.min(0, ...vals);
@@ -500,9 +564,8 @@ window.RealityApp = (() => {
     const toX = idx => padL + (idx / Math.max(1, points.length - 1)) * (w - padL - padR);
     const toY = val => padT + ((maxV - val) / rangeV) * (h - padT - padB);
 
-    // Zero line
     const zeroY = toY(0);
-    ctx.strokeStyle = 'rgba(248, 113, 113, 0.5)';
+    ctx.strokeStyle = 'rgba(248, 113, 113, 0.55)';
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(padL, zeroY);
@@ -510,7 +573,6 @@ window.RealityApp = (() => {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Area & Line
     ctx.beginPath();
     points.forEach((p, i) => {
       const x = toX(i), y = toY(p.val);
@@ -521,18 +583,18 @@ window.RealityApp = (() => {
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Labels
     ctx.fillStyle = '#94a3b8';
     ctx.font = '11px JetBrains Mono, monospace';
     ctx.fillText(`${maxV.toLocaleString()}万`, 4, padT + 6);
     ctx.fillText('0万', 22, zeroY + 4);
     ctx.fillText(`${points[0].age}歳`, padL, h - 8);
-    ctx.fillText('65歳', toX(points.findIndex(p => p.age === 65) >= 0 ? points.findIndex(p => p.age === 65) : 0), h - 8);
+    const idx65 = points.findIndex(p => p.age === 65);
+    if (idx65 >= 0) ctx.fillText('65歳', toX(idx65), h - 8);
     ctx.fillText('95歳', w - padR - 28, h - 8);
   }
 
   // =========================
-  // 5. 新規：子育て・教育費クエスト
+  // 5. 子育て・教育費クエスト
   // =========================
   function calcEducation() {
     const kids = Number(document.getElementById('e-kids').value);
@@ -559,27 +621,69 @@ window.RealityApp = (() => {
     document.getElementById('e-total').textContent = `${total.toLocaleString()}万円`;
     document.getElementById('e-monthly-need').textContent = `${monthlySave.toLocaleString()}円/月`;
 
-    document.getElementById('e-title').textContent = total > 2500 ? '教育費ドラゴン・超ハードモード' : total > 1400 ? 'バランス進路の保護者勇者' : '公立中心の堅実育成ルート';
-    document.getElementById('e-dialogue').textContent = `子ども ${kids}人・選択進路の推定総額は ${total.toLocaleString()}万円（1人あたり ${perKid.toLocaleString()}万円）。児童手当（約200万円/人）とNISA積立を組み合わせて攻略しよう！`;
+    document.getElementById('e-title').textContent = total > 2500 ? '学費のために生きるATM勇者' : total > 1400 ? 'バランス進路の保護者勇者' : '公立中心の堅実育成ルート';
+    document.getElementById('e-dialogue').textContent = `▶ 教育費ドラゴンのブレス！子ども ${kids}人の推定総額は ${total.toLocaleString()}万円（月${monthlySave.toLocaleString()}円ペース）。児童手当（約234万円/人）と新NISAで迎撃せよ！`;
+    markQuestCleared('education');
+
+    renderActionPanel('e-action-panel', {
+      offerKey: 'fp_consult',
+      customHeadline: `教育費 ${total.toLocaleString()}万円＋老後資金を両立できるか？無料FP相談で家計シミュレーションを作ろう。`,
+      urgentFp: hp < 45
+    });
   }
 
   // =========================
-  // 共通：SNSシェア用PNGカード生成
+  // 🏪 現実の武器屋（公式サービス比較）
   // =========================
+  function renderShop() {
+    const grid = document.getElementById('shop-grid');
+    if (!grid) return;
+    const offers = Object.values(window.REALITY_STATS.affiliateOffers);
+    grid.innerHTML = offers.map(o => `
+      <article class="rpg-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+        <div>
+          <span class="tag tag-gold" style="margin-bottom:8px;">${o.category}</span>
+          <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.08rem;">${o.equipName}</h3>
+          <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${o.desc}</p>
+        </div>
+        <a class="btn btn-primary btn-sm" href="${o.url}" target="_blank" rel="noopener noreferrer sponsored">▶ ${o.cta}</a>
+      </article>
+    `).join('');
+  }
+
+  // =========================
+  // 共通：全クエストXシェア＆PNG結果カード生成
+  // =========================
+  function shareQuest(quest) {
+    let text = '';
+    if (quest === 'tax') {
+      text = `【現実直視RPG｜手取り診断】\n額面${document.getElementById('t-gross-val').textContent}なのに天引きスライムに削られて${document.getElementById('t-hp-text').textContent}（年間手取り${document.getElementById('t-net').textContent}）だった🫠\n称号：${document.getElementById('t-title').textContent}\nみんな何%残ってる？👇\n#現実直視RPG #手取りの現実`;
+    } else if (quest === 'mortgage') {
+      text = `【現実直視RPG｜住宅ローン耐久】\n金利魔王に挑んだ結果…家計耐久HP ${document.getElementById('m-hp-text').textContent}！\n称号：${document.getElementById('m-title').textContent}\n#現実直視RPG #住宅ローン`;
+    } else if (quest === 'income') {
+      text = `【現実直視RPG｜生涯年収インフレ】\nインフレ実質目減り額 ${document.getElementById('i-loss').textContent}…！\n称号：${document.getElementById('i-title').textContent}\n#現実直視RPG #インフレ`;
+    } else if (quest === 'fixed') {
+      text = `【現実直視RPG｜固定費討伐】\n10年間の固定費ダメージ ${document.getElementById('f-10yr').textContent}！最大の敵は「${document.getElementById('f-boss').textContent}」\n#現実直視RPG #固定費削減`;
+    } else if (quest === 'retirement') {
+      text = `【現実直視RPG｜老後資金ダンジョン】\n資産が尽きる年齢：${document.getElementById('r-zero-age').textContent}（90歳時：${document.getElementById('r-at90').textContent}）\n称号：${document.getElementById('r-title').textContent}\n#現実直視RPG #老後資金`;
+    } else if (quest === 'education') {
+      text = `【現実直視RPG｜子育て教育費】\n教育費ドラゴンの総額は ${document.getElementById('e-total').textContent}！\n称号：${document.getElementById('e-title').textContent}\n#現実直視RPG #教育費`;
+    }
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(`https://realityrpg.pages.dev/#${quest}`)}`, '_blank', 'noopener,noreferrer');
+  }
+
   function generateResultCard({ questName, title, hp, metrics }) {
     const canvas = document.createElement('canvas');
     canvas.width = 960;
     canvas.height = 540;
     const ctx = canvas.getContext('2d');
 
-    // Background
     const grad = ctx.createLinearGradient(0, 0, 960, 540);
     grad.addColorStop(0, '#0b1121');
     grad.addColorStop(1, '#162244');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 960, 540);
 
-    // RPG Frame
     ctx.strokeStyle = '#f8fafc';
     ctx.lineWidth = 4;
     ctx.strokeRect(24, 24, 912, 492);
@@ -587,30 +691,25 @@ window.RealityApp = (() => {
     ctx.lineWidth = 2;
     ctx.strokeRect(34, 34, 892, 472);
 
-    // Header
     ctx.fillStyle = '#f5c542';
     ctx.font = 'bold 22px sans-serif';
     ctx.fillText(`⚔ 現実直視RPG ｜ ${questName}`, 60, 86);
 
     ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 34px sans-serif';
-    ctx.fillText(title, 60, 142);
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillText(title, 60, 140);
 
-    // HP Bar
     ctx.fillStyle = '#cbd5e1';
     ctx.font = 'bold 20px monospace';
-    ctx.fillText(`SURVIVAL SCORE / HP : ${hp} / 100`, 60, 194);
+    ctx.fillText(`SURVIVAL SCORE / HP : ${hp} / 100`, 60, 192);
     ctx.fillStyle = '#060913';
-    ctx.fillRect(60, 210, 840, 24);
+    ctx.fillRect(60, 208, 840, 24);
     ctx.fillStyle = hp >= 65 ? '#34d399' : hp >= 35 ? '#f5c542' : '#f87171';
-    ctx.fillRect(60, 210, Math.round(8.4 * Math.max(0, Math.min(100, hp))), 24);
+    ctx.fillRect(60, 208, Math.round(8.4 * Math.max(0, Math.min(100, hp))), 24);
 
-    // Metrics
     metrics.slice(0, 4).forEach((m, i) => {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      const x = 60 + col * 430;
-      const y = 270 + row * 95;
+      const col = i % 2, row = Math.floor(i / 2);
+      const x = 60 + col * 430, y = 268 + row * 95;
       ctx.fillStyle = 'rgba(10, 15, 30, 0.85)';
       ctx.fillRect(x, y, 405, 78);
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
@@ -621,7 +720,7 @@ window.RealityApp = (() => {
       ctx.font = '16px sans-serif';
       ctx.fillText(m.label, x + 18, y + 28);
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 24px monospace';
+      ctx.font = 'bold 22px monospace';
       ctx.fillText(m.value, x + 18, y + 60);
     });
 
@@ -636,7 +735,19 @@ window.RealityApp = (() => {
   }
 
   function downloadQuestCard(quest) {
-    if (quest === 'mortgage') {
+    if (quest === 'tax') {
+      generateResultCard({
+        questName: '手取りの現実（天引きスライム診断）',
+        title: document.getElementById('t-title').textContent,
+        hp: parseInt(document.getElementById('t-hp-text').textContent.replace(/[^0-9]/g, ''), 10),
+        metrics: [
+          { label: '年間手取り（概算）', value: document.getElementById('t-net').textContent },
+          { label: '月間手取り目安', value: document.getElementById('t-monthly').textContent },
+          { label: '社会保険料ダメージ', value: document.getElementById('t-shaho').textContent },
+          { label: '所得税＋住民税ダメージ', value: document.getElementById('t-tax').textContent }
+        ]
+      });
+    } else if (quest === 'mortgage') {
       generateResultCard({
         questName: '住宅ローン耐久クエスト',
         title: document.getElementById('m-title').textContent,
@@ -715,14 +826,18 @@ window.RealityApp = (() => {
   function init() {
     updateAdventurerStatus();
     renderCodex();
+    renderShop();
     drawDailyEvent();
     rollQuickGacha();
-    calcTax();
-    calcMortgage();
-    calcIncome();
-    calcFixed();
-    calcRetirement();
-    calcEducation();
+
+    const initialHash = location.hash.replace('#', '');
+    if (initialHash && document.getElementById(`view-${initialHash}`)) {
+      navigate(initialHash, false);
+    }
+    window.addEventListener('hashchange', () => {
+      const h = location.hash.replace('#', '') || 'home';
+      navigate(h, false);
+    });
   }
 
   document.addEventListener('DOMContentLoaded', init);
@@ -733,6 +848,7 @@ window.RealityApp = (() => {
     drawDailyEvent,
     rollQuickGacha,
     shareQuickGacha,
+    shareQuest,
     calcTax,
     toggleSkill,
     calcMortgage,
