@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>現実直視RPG v2.0｜政府統計×人生シミュレーションでお金の現実を攻略</title>
+  <meta name="description" content="お金と人生の『見たくない現実』を日本政府統計でRPG化！都道府県×世帯年収の日本人生ガチャRPG、住宅ローン、生涯年収、固定費討伐、老後資金、教育費をゲーム感覚で攻略しよう。">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div class="notice-bar">
+    登録不要・完全無料・入力データは端末内のみで計算され外部へ送信されません。
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#home" class="brand" onclick="RealityApp.navigate('home'); return false;">
+        <span class="brand-icon">⚔</span>
+        <span>現実直視RPG</span>
+      </a>
+      <button class="mobile-menu-btn" onclick="RealityApp.toggleMobileMenu()" aria-label="メニューを開く">☰ メニュー</button>
+      <nav id="nav-links" class="nav-links" aria-label="メインナビゲーション">
+        <button class="nav-btn active" data-view="home" onclick="RealityApp.navigate('home')">ホーム</button>
+        <button class="nav-btn" data-view="world-life" onclick="RealityApp.navigate('world-life')">🇯🇵 日本人生RPG</button>
+        <button class="nav-btn" data-view="mortgage" onclick="RealityApp.navigate('mortgage')">🏠 住宅ローン</button>
+        <button class="nav-btn" data-view="income" onclick="RealityApp.navigate('income')">📈 生涯年収</button>
+        <button class="nav-btn" data-view="fixed" onclick="RealityApp.navigate('fixed')">👾 固定費討伐</button>
+        <button class="nav-btn" data-view="retirement" onclick="RealityApp.navigate('retirement')">🕳️ 老後資金</button>
+        <button class="nav-btn" data-view="education" onclick="RealityApp.navigate('education')">🐉 教育費</button>
+        <button class="nav-btn" data-view="codex" onclick="RealityApp.navigate('codex')">📖 統計図鑑</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== HOME VIEW ==================== -->
+    <section id="view-home" class="view-section active">
+      <div class="rpg-window" style="margin-bottom: 32px;">
+        <div class="hero-grid">
+          <div>
+            <span class="tag tag-gold" style="margin-bottom: 12px;">政府統計 × 人生シミュレーションRPG</span>
+            <h1 class="hero-title">お金と人生の<span class="accent">「見たくない現実」</span>を、RPGで攻略せよ。</h1>
+            <p class="hero-lead">
+              国税庁・総務省・厚労省・文科省などの日本政府統計データをもとに、あなたの家計と人生をRPGステータス化。
+              新登場の<strong>「日本・都道府県×世帯ガチャ 人生サバイバル」</strong>から、コマンド選択で魔王を倒すマネーバトルまで、遊びながら現実を直視しよう。
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" onclick="RealityApp.navigate('world-life')">🇯🇵 日本人生RPGを遊ぶ（NEW）</button>
+              <button class="btn btn-secondary" onclick="document.getElementById('quest-list').scrollIntoView({behavior:'smooth'})">⚔ 全クエストを見る</button>
+            </div>
+          </div>
+
+          <div class="status-box">
+            <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--cyan); margin-bottom:10px;">ADVENTURER STATUS // 冒険の記録</div>
+            <div class="status-row">
+              <span style="color:var(--text-muted);">レベル</span>
+              <strong id="adv-lv" style="font-family:var(--font-mono); color:var(--gold); font-size:1.15rem;">Lv.1</strong>
+            </div>
+            <div class="status-row">
+              <span style="color:var(--text-muted);">称号</span>
+              <strong id="adv-title" style="font-size:0.9rem;">村人</strong>
+            </div>
+            <div class="status-row">
+              <span style="color:var(--text-muted);">クエスト制覇</span>
+              <strong id="adv-count" style="font-family:var(--font-mono);">0 / 6</strong>
+            </div>
+            <div class="bar-track" style="margin-top:8px;">
+              <div id="adv-xp-bar" class="bar-fill xp" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quest Grid -->
+      <div id="quest-list" style="margin-bottom: 36px;">
+        <h2 class="section-heading">クエストを えらんでください</h2>
+        <div class="grid-3">
+          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('world-life')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag tag-gold">NEW・日本政府統計</span>
+                <span id="badge-clear-world-life" class="tag">⚔ 未挑戦</span>
+              </div>
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">🇯🇵 日本・人生サバイバル</h3>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                厚労省・総務省統計で都道府県×世帯年収ガチャ！0歳から老後まで上京・新NISA・マイホームを攻略する人生RPG。
+              </p>
+            </div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ 人生をはじめる</div>
+          </article>
+
+          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('mortgage')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag tag-cyan">金利バトル</span>
+                <span id="badge-clear-mortgage" class="tag">⚔ 未挑戦</span>
+              </div>
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">🏠 住宅ローン耐久クエスト</h3>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                金利+1.5%時代の「金利魔王」と対決！借り換え・繰上返済・固定化スキルで家計HPを守り抜け。
+              </p>
+            </div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ バトル開始</div>
+          </article>
+
+          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('income')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag tag-cyan">インフレ防衛</span>
+                <span id="badge-clear-income" class="tag">⚔ 未挑戦</span>
+              </div>
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">📈 生涯年収インフレ</h3>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                国税庁統計と比較しつつ、インフレ魔王による実質目減りを可視化。転職・副業・新NISAで反撃！
+              </p>
+            </div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ バトル開始</div>
+          </article>
+
+          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('fixed')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag tag-emerald">装備で討伐</span>
+                <span id="badge-clear-fixed" class="tag">⚔ 未挑戦</span>
+              </div>
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">👾 固定費討伐クエスト</h3>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                総務省「家計調査」と通信費・保険・サブスクを比較！格安SIMの衣などの装備でモンスターを撃破。
+              </p>
+            </div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ 討伐に向かう</div>
+          </article>
+
+          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('retirement')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag tag-cyan">資産グラフ付</span>
+                <span id="badge-clear-retirement" class="tag">⚔ 未挑戦</span>
+              </div>
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">🕳️ 老後資金ダンジョン</h3>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                95歳まで資産が尽きないかリアルタイムグラフで検証。厚労省・総務省データで長寿リスクを攻略。
+              </p>
+            </div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ ダンジョン潜入</div>
+          </article>
+
+          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('education')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag tag-gold">NEW</span>
+                <span id="badge-clear-education" class="tag">⚔ 未挑戦</span>
+              </div>
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">🐉 子育て・教育費クエスト</h3>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                文科省「子供の学習費調査」ベースで幼稚園〜大学の進路ルートを選択。教育費ドラゴンの総額を暴け！
+              </p>
+            </div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ ルート診断</div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Daily Event Gacha -->
+      <div class="rpg-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+          <h2 class="section-heading" style="margin:0;">🎲 今日の現実イベントガチャ</h2>
+          <button class="btn btn-cyan btn-sm" onclick="RealityApp.drawDailyEvent()">もう1回イベントを引く</button>
+        </div>
+        <div id="daily-event-result" class="dialogue-box" style="margin-top:0;"></div>
+      </div>
+    </section>
+
+    <!-- ==================== WORLD LIFE RPG VIEW ==================== -->
+    <section id="view-world-life" class="view-section">
+      <div id="world-life-root"></div>
+    </section>
+
+    <!-- ==================== MORTGAGE QUEST VIEW ==================== -->
+    <section id="view-mortgage" class="view-section">
+      <h2 class="section-heading">🏠 住宅ローン耐久クエスト（vs 金利魔王）</h2>
+      <div class="sim-layout">
+        <div class="rpg-card">
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="m-loan">借入額（または残高）</label><span id="m-loan-val" class="control-value">3,500万円</span></div>
+            <input id="m-loan" type="range" min="1000" max="10000" step="100" value="3500" oninput="RealityApp.calcMortgage()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="m-years">残り返済年数</label><span id="m-years-val" class="control-value">30年</span></div>
+            <input id="m-years" type="range" min="5" max="35" step="1" value="30" oninput="RealityApp.calcMortgage()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="m-rate">現在の適用金利</label><span id="m-rate-val" class="control-value">0.60%</span></div>
+            <input id="m-rate" type="range" min="0.2" max="2.5" step="0.05" value="0.60" oninput="RealityApp.calcMortgage()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="m-income">世帯年収（額面）</label><span id="m-income-val" class="control-value">700万円</span></div>
+            <input id="m-income" type="range" min="300" max="2000" step="50" value="700" oninput="RealityApp.calcMortgage()">
+          </div>
+
+          <div style="margin-top:20px;">
+            <div style="font-weight:700; font-size:0.9rem; color:var(--gold); margin-bottom:6px;">⚔ 対策コマンド（ONにして金利魔王に反撃！）</div>
+            <div class="command-grid">
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('mortgage','refinance',this)">
+                <span class="cmd-title">🔄 借り換えの術</span>
+                <span class="cmd-sub">適用金利 -0.25%</span>
+              </button>
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('mortgage','prepay',this)">
+                <span class="cmd-title">💰 繰上返済アタック</span>
+                <span class="cmd-sub">元本 -300万円</span>
+              </button>
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('mortgage','fixed',this)">
+                <span class="cmd-title">🛡️ 固定金利バリア</span>
+                <span class="cmd-sub">金利上昇ダメージ無効</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="battle-stage">
+          <div id="mortgage-monster" class="monster-sprite">👹</div>
+          <div class="monster-name">金利魔王 が あらわれた！</div>
+          <div id="m-title" class="tag tag-gold" style="margin-bottom:12px;">称号</div>
+          <div class="status-row"><span>家計耐久HP</span><strong id="m-hp-text" style="font-family:var(--font-mono);">60 / 100</strong></div>
+          <div class="bar-track"><div id="m-hp-bar" class="bar-fill hp-mid" style="width:60%;"></div></div>
+
+          <div class="metric-grid">
+            <div class="metric-box"><div class="metric-label">現在の毎月返済</div><div id="m-cur-monthly" class="metric-val">-</div></div>
+            <div class="metric-box"><div class="metric-label">金利+1.0%時の毎月返済</div><div id="m-up10-monthly" class="metric-val danger">-</div></div>
+            <div class="metric-box"><div class="metric-label">+1.0%時の総返済増額</div><div id="m-diff10-total" class="metric-val danger">-</div></div>
+            <div class="metric-box"><div class="metric-label">+1.5%時の総返済増額</div><div id="m-diff15-total" class="metric-val danger">-</div></div>
+          </div>
+
+          <div id="m-dialogue" class="dialogue-box"></div>
+          <div class="stat-source-box" style="text-align:left;">
+            <strong>公的統計：</strong>住宅金融支援機構「2024年度フラット35利用者調査」によると、平均世帯年収は669万円、土地付注文住宅の借入平均は4,251万円（年収倍率7.5倍）。
+          </div>
+          <div class="share-bar">
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('mortgage')">🖼️ 結果カード(PNG)保存</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LIFETIME INCOME VIEW ==================== -->
+    <section id="view-income" class="view-section">
+      <h2 class="section-heading">📈 生涯年収＆インフレクエスト（vs インフレ魔王）</h2>
+      <div class="sim-layout">
+        <div class="rpg-card">
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="i-age">現在の年齢</label><span id="i-age-val" class="control-value">35歳</span></div>
+            <input id="i-age" type="range" min="22" max="60" step="1" value="35" oninput="RealityApp.calcIncome()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="i-salary">現在の年収（額面）</label><span id="i-salary-val" class="control-value">500万円</span></div>
+            <input id="i-salary" type="range" min="250" max="1500" step="25" value="500" oninput="RealityApp.calcIncome()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="i-infl">想定インフレ率（年率）</label><span id="i-infl-val" class="control-value">2.0%</span></div>
+            <input id="i-infl" type="range" min="0.5" max="4.0" step="0.1" value="2.0" oninput="RealityApp.calcIncome()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="i-invest">毎月の積立投資額</label><span id="i-invest-val" class="control-value">3万円/月</span></div>
+            <input id="i-invest" type="range" min="0" max="20" step="1" value="3" oninput="RealityApp.calcIncome()">
+          </div>
+
+          <div style="margin-top:20px;">
+            <div style="font-weight:700; font-size:0.9rem; color:var(--gold); margin-bottom:6px;">⚔ 反撃スキル（ONにして実質資産を防衛！）</div>
+            <div class="command-grid">
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('income','career',this)">
+                <span class="cmd-title">🚀 転職ブースト</span>
+                <span class="cmd-sub">年収 +80万円</span>
+              </button>
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('income','sidejob',this)">
+                <span class="cmd-title">💻 副業・スキル習得</span>
+                <span class="cmd-sub">年収 +50万円</span>
+              </button>
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('income','nisa',this)">
+                <span class="cmd-title">📈 新NISA増額</span>
+                <span class="cmd-sub">毎月積立 +3万円</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="battle-stage">
+          <div id="income-monster" class="monster-sprite">🌪️</div>
+          <div class="monster-name">インフレ魔王 が あらわれた！</div>
+          <div id="i-title" class="tag tag-gold" style="margin-bottom:12px;">称号</div>
+          <div class="status-row"><span>インフレ耐性HP</span><strong id="i-hp-text" style="font-family:var(--font-mono);">50 / 100</strong></div>
+          <div class="bar-track"><div id="i-hp-bar" class="bar-fill hp-mid" style="width:50%;"></div></div>
+
+          <div class="metric-grid">
+            <div class="metric-box"><div class="metric-label">65歳までの名目生涯年収</div><div id="i-nominal" class="metric-val">-</div></div>
+            <div class="metric-box"><div class="metric-label">インフレ実質目減り額</div><div id="i-loss" class="metric-val danger">-</div></div>
+            <div class="metric-box"><div class="metric-label">積立投資の将来価値(年4%)</div><div id="i-invest-future" class="metric-val good">-</div></div>
+            <div class="metric-box"><div class="metric-label">国税庁平均(478万)との差</div><div id="i-vs-avg" class="metric-val cyan">-</div></div>
+          </div>
+
+          <div id="i-dialogue" class="dialogue-box"></div>
+          <div class="stat-source-box" style="text-align:left;">
+            <strong>公的統計：</strong>国税庁「令和6年分 民間給与実態統計調査」の平均給与は478万円（正社員545万円）。
+          </div>
+          <div class="share-bar">
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('income')">🖼️ 結果カード(PNG)保存</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FIXED COST VIEW ==================== -->
+    <section id="view-fixed" class="view-section">
+      <h2 class="section-heading">👾 固定費討伐クエスト（vs 固定費モンスター軍団）</h2>
+      <div class="sim-layout">
+        <div class="rpg-card">
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="f-mobile">スマホ・通信費（月額）</label><span id="f-mobile-val" class="control-value">8,000円</span></div>
+            <input id="f-mobile" type="range" min="0" max="20000" step="500" value="8000" oninput="RealityApp.calcFixed()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="f-wifi">光回線・Wi-Fi（月額）</label><span id="f-wifi-val" class="control-value">5,000円</span></div>
+            <input id="f-wifi" type="range" min="0" max="10000" step="500" value="5000" oninput="RealityApp.calcFixed()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="f-sub">サブスク合計（月額）</label><span id="f-sub-val" class="control-value">3,000円</span></div>
+            <input id="f-sub" type="range" min="0" max="15000" step="500" value="3000" oninput="RealityApp.calcFixed()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="f-ins">保険料（月額）</label><span id="f-ins-val" class="control-value">15,000円</span></div>
+            <input id="f-ins" type="range" min="0" max="60000" step="1000" value="15000" oninput="RealityApp.calcFixed()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="f-other">ジム・その他固定費</label><span id="f-other-val" class="control-value">5,000円</span></div>
+            <input id="f-other" type="range" min="0" max="30000" step="1000" value="5000" oninput="RealityApp.calcFixed()">
+          </div>
+
+          <div style="margin-top:20px;">
+            <div style="font-weight:700; font-size:0.9rem; color:var(--gold); margin-bottom:6px;">⚔ 討伐装備（ONにするとHP回復！）</div>
+            <div class="command-grid">
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('fixed','sim',this)">
+                <span class="cmd-title">📱 格安SIMの衣</span>
+                <span class="cmd-sub">通信費 月-5,000円</span>
+              </button>
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('fixed','sub',this)">
+                <span class="cmd-title">🎬 サブスク整理の剣</span>
+                <span class="cmd-sub">サブスク 月-2,500円</span>
+              </button>
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('fixed','ins',this)">
+                <span class="cmd-title">🛡️ 保険見直しの盾</span>
+                <span class="cmd-sub">保険料 月-8,000円</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="battle-stage">
+          <div id="fixed-monster" class="monster-sprite">👾</div>
+          <div class="monster-name">固定費モンスター軍団</div>
+          <div id="f-title" class="tag tag-gold" style="margin-bottom:12px;">称号</div>
+          <div class="status-row"><span>家計ののこりHP</span><strong id="f-hp-text" style="font-family:var(--font-mono);">55 / 100</strong></div>
+          <div class="bar-track"><div id="f-hp-bar" class="bar-fill hp-mid" style="width:55%;"></div></div>
+
+          <div class="metric-grid">
+            <div class="metric-box"><div class="metric-label">固定費合計（月額）</div><div id="f-monthly" class="metric-val danger">-</div></div>
+            <div class="metric-box"><div class="metric-label">年間ダメージ</div><div id="f-yearly" class="metric-val danger">-</div></div>
+            <div class="metric-box"><div class="metric-label">10年間の総ダメージ</div><div id="f-10yr" class="metric-val gold">-</div></div>
+            <div class="metric-box"><div class="metric-label">最大の敵</div><div id="f-boss" class="metric-val" style="font-size:0.95rem;">-</div></div>
+          </div>
+
+          <div id="f-dialogue" class="dialogue-box"></div>
+          <div id="f-stat-compare" class="stat-source-box" style="text-align:left;"></div>
+          <div class="share-bar">
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('fixed')">🖼️ 結果カード(PNG)保存</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RETIREMENT VIEW ==================== -->
+    <section id="view-retirement" class="view-section">
+      <h2 class="section-heading">🕳️ 老後資金ダンジョン（95歳サバイバル）</h2>
+      <div class="sim-layout">
+        <div class="rpg-card">
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="r-age">現在の年齢</label><span id="r-age-val" class="control-value">40歳</span></div>
+            <input id="r-age" type="range" min="20" max="64" step="1" value="40" oninput="RealityApp.calcRetirement()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="r-asset">現在の貯蓄・投資資産</label><span id="r-asset-val" class="control-value">300万円</span></div>
+            <input id="r-asset" type="range" min="0" max="3000" step="50" value="300" oninput="RealityApp.calcRetirement()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="r-monthly">毎月の積立額（NISA等）</label><span id="r-monthly-val" class="control-value">3万円/月</span></div>
+            <input id="r-monthly" type="range" min="0" max="20" step="1" value="3" oninput="RealityApp.calcRetirement()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="r-yield">想定利回り（年率）</label><span id="r-yield-val" class="control-value">4.0%</span></div>
+            <input id="r-yield" type="range" min="0" max="7" step="0.5" value="4.0" oninput="RealityApp.calcRetirement()">
+          </div>
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="r-withdraw">老後の毎月取り崩し額</label><span id="r-withdraw-val" class="control-value">8万円/月</span></div>
+            <input id="r-withdraw" type="range" min="0" max="25" step="1" value="8" oninput="RealityApp.calcRetirement()">
+          </div>
+        </div>
+
+        <div class="battle-stage">
+          <div class="monster-sprite">🕳️</div>
+          <div class="monster-name">老後不安の魔物</div>
+          <div id="r-title" class="tag tag-gold" style="margin-bottom:12px;">称号</div>
+          <div class="status-row"><span>老後サバイバルHP</span><strong id="r-hp-text" style="font-family:var(--font-mono);">75 / 100</strong></div>
+          <div class="bar-track"><div id="r-hp-bar" class="bar-fill hp-high" style="width:75%;"></div></div>
+
+          <div class="metric-grid">
+            <div class="metric-box"><div class="metric-label">65歳時点の資産</div><div id="r-at65" class="metric-val good">-</div></div>
+            <div class="metric-box"><div class="metric-label">90歳時点の資産</div><div id="r-at90" class="metric-val cyan">-</div></div>
+            <div class="metric-box" style="grid-column: span 2;"><div class="metric-label">資産が尽きる年齢</div><div id="r-zero-age" class="metric-val gold">-</div></div>
+          </div>
+
+          <div class="chart-wrap">
+            <div style="font-size:0.75rem; color:var(--text-muted); text-align:left; margin-bottom:4px;">📈 資産推移シミュレーション（現在〜95歳）</div>
+            <canvas id="retirement-chart" class="responsive-canvas" width="520" height="190"></canvas>
+          </div>
+
+          <div id="r-dialogue" class="dialogue-box"></div>
+          <div class="stat-source-box" style="text-align:left;">
+            <strong>公的統計：</strong>総務省「家計調査（2024年）」では、65歳以上夫婦無職世帯の消費支出は月256,521円（可処分所得との不足分 月34,058円）。
+          </div>
+          <div class="share-bar">
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('retirement')">🖼️ 結果カード(PNG)保存</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== EDUCATION QUEST VIEW (NEW) ==================== -->
+    <section id="view-education" class="view-section">
+      <h2 class="section-heading">🐉 子育て・教育費クエスト（vs 教育費ドラゴン）</h2>
+      <div class="sim-layout">
+        <div class="rpg-card">
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="e-kids">子どもの人数</label><span id="e-kids-val" class="control-value">1人</span></div>
+            <input id="e-kids" type="range" min="1" max="4" step="1" value="1" oninput="RealityApp.calcEducation()">
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="e-kinder">幼稚園（3年間）</label>
+            <select id="e-kinder" onchange="RealityApp.calcEducation()">
+              <option value="public">公立（約53万円）</option>
+              <option value="private">私立（約165万円）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="e-elem">小学校（6年間）</label>
+            <select id="e-elem" onchange="RealityApp.calcEducation()">
+              <option value="public">公立（約211万円）</option>
+              <option value="private">私立（約999万円）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="e-mid">中学校（3年間）</label>
+            <select id="e-mid" onchange="RealityApp.calcEducation()">
+              <option value="public">公立（約161万円）</option>
+              <option value="private">私立（約431万円）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="e-high">高校（3年間）</label>
+            <select id="e-high" onchange="RealityApp.calcEducation()">
+              <option value="public">公立（約154万円）</option>
+              <option value="private">私立（約316万円）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="e-uni">大学（4年間）</label>
+            <select id="e-uni" onchange="RealityApp.calcEducation()">
+              <option value="pub">国公立大学（約250万円）</option>
+              <option value="priv_art" selected>私立文系（約410万円）</option>
+              <option value="priv_sci">私立理系（約550万円）</option>
+            </select>
+          </div>
+          <div class="control-group" style="display:flex; align-items:center; gap:10px;">
+            <input id="e-away" type="checkbox" onchange="RealityApp.calcEducation()" style="width:18px; height:18px;">
+            <label for="e-away" class="control-label" style="cursor:pointer;">大学は下宿・一人暮らし（仕送り等 +420万円）</label>
+          </div>
+        </div>
+
+        <div class="battle-stage">
+          <div class="monster-sprite">🐉</div>
+          <div class="monster-name">教育費ドラゴン</div>
+          <div id="e-title" class="tag tag-gold" style="margin-bottom:12px;">称号</div>
+          <div class="status-row"><span>家計の余裕HP</span><strong id="e-hp-text" style="font-family:var(--font-mono);">70 / 100</strong></div>
+          <div class="bar-track"><div id="e-hp-bar" class="bar-fill hp-high" style="width:70%;"></div></div>
+
+          <div class="metric-grid">
+            <div class="metric-box"><div class="metric-label">子ども1人あたり総額</div><div id="e-per-kid" class="metric-val gold">-</div></div>
+            <div class="metric-box"><div class="metric-label">全子ども合計教育費</div><div id="e-total" class="metric-val danger">-</div></div>
+            <div class="metric-box" style="grid-column: span 2;"><div class="metric-label">18年間で用意する場合の月額目安</div><div id="e-monthly-need" class="metric-val cyan">-</div></div>
+          </div>
+
+          <div id="e-dialogue" class="dialogue-box"></div>
+          <div class="stat-source-box" style="text-align:left;">
+            <strong>公的統計：</strong>文部科学省「子供の学習費調査」および日本政策金融公庫「教育費負担の実態調査」の平均値をもとに算出。
+          </div>
+          <div class="share-bar">
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('education')">🖼️ 結果カード(PNG)保存</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STATS CODEX VIEW ==================== -->
+    <section id="view-codex" class="view-section">
+      <h2 class="section-heading">📖 公的統計データ図鑑（現実の書）</h2>
+      <p style="color:var(--text-secondary); margin-bottom:22px;">
+        本サイトの全クエストで使用している政府統計・国際機関データの出典一覧です。計算はすべてブラウザ内で完結し、外部送信は行われません。
+      </p>
+      <div id="codex-grid" class="grid-2"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-links">
+        <button onclick="RealityApp.navigate('home')">ホーム</button>
+        <button onclick="RealityApp.navigate('world-life')">世界転生RPG</button>
+        <button onclick="RealityApp.navigate('mortgage')">住宅ローン耐久</button>
+        <button onclick="RealityApp.navigate('income')">生涯年収インフレ</button>
+        <button onclick="RealityApp.navigate('fixed')">固定費討伐</button>
+        <button onclick="RealityApp.navigate('retirement')">老後資金</button>
+        <button onclick="RealityApp.navigate('education')">子育て・教育費</button>
+        <button onclick="RealityApp.navigate('codex')">公的統計データ図鑑</button>
+      </div>
+      <div>
+        ※本サイトのシミュレーション結果は公的統計に基づく概算モデルであり、将来の運用成果や家計収支を保証するものではありません。
+      </div>
+      <div>© 2026 現実直視RPG v2.0</div>
+    </div>
+  </footer>
+
+  <script src="assets/stats-data.js"></script>
+  <script src="assets/world-life.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
