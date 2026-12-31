@@ -1,13 +1,14 @@
 // 現実直視RPG v2.0 メインアプリケーション
 window.RealityApp = (() => {
   const STORAGE_KEY = 'realityrpg_v2_progress';
-  const QUEST_IDS = ['world-life', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
+  const QUEST_IDS = ['world-life', 'tax', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
 
   let progress = loadProgress();
   let activeSkills = {
     mortgage: new Set(),
     income: new Set(),
-    fixed: new Set()
+    fixed: new Set(),
+    tax: new Set()
   };
 
   function loadProgress() {
@@ -85,6 +86,9 @@ window.RealityApp = (() => {
 
     if (viewId === 'world-life' && window.WorldLifeGame) {
       window.WorldLifeGame.render();
+    } else if (viewId === 'tax') {
+      calcTax();
+      markQuestCleared('tax');
     } else if (viewId === 'mortgage') {
       calcMortgage();
       markQuestCleared('mortgage');
@@ -123,6 +127,94 @@ window.RealityApp = (() => {
   }
 
   // =========================
+  // ⚡ 3秒・日本人生ガチャ（トップ最上部バズ導線）
+  // =========================
+  let lastQuickGacha = null;
+  function rollQuickGacha() {
+    const regions = window.REALITY_STATS.regions;
+    const region = regions[Math.floor(Math.random() * regions.length)];
+    const fList = window.REALITY_STATS.familyTiers;
+    const family = fList[Math.floor(Math.random() * fList.length)];
+    const jobs = window.REALITY_STATS.jobs;
+    const job = jobs[Math.floor(Math.random() * jobs.length)];
+    const estSalary = Math.round(region.avgSalary * job.mult);
+    const estNetLife = Math.round((estSalary * 0.78 * 38) / 100) / 10; // 億円目安
+    const hensachi = Math.min(76, Math.max(38, (44 + (estSalary - 450) * 0.045 + (family.startMoney * 0.03) - (region.costIndex - 1) * 8))).toFixed(1);
+
+    lastQuickGacha = { region, family, job, estSalary, estNetLife, hensachi };
+    const el = document.getElementById('quick-gacha-result');
+    if (!el) return;
+    el.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <div style="font-size:0.8rem; color:var(--gold); font-weight:700; margin-bottom:4px;">⚡ あなたの日本人生ガチャ結果</div>
+          <div style="font-size:1.15rem; font-weight:700; margin-bottom:4px;">
+            ${region.icon} ${region.name} × ${family.label} × ${job.icon}${job.name}
+          </div>
+          <div style="font-size:0.88rem; color:var(--text-secondary);">
+            推定年収 <strong>${estSalary}万円</strong> ／ 生涯手取り予測 <strong>約${estNetLife}億円</strong> ／ スタート偏差値 <strong style="color:var(--gold);">${hensachi}</strong>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="WorldLifeGame.startWithPreset('${region.name}','${family.id}','${job.id}')">▶ この人生をプレイ</button>
+          <button class="btn btn-secondary btn-sm" onclick="RealityApp.shareQuickGacha()">𝕏 シェア</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function shareQuickGacha() {
+    if (!lastQuickGacha) return;
+    const g = lastQuickGacha;
+    const text = `【3秒・日本人生ガチャ】\n${g.region.icon}${g.region.name} × ${g.family.label} × ${g.job.icon}${g.job.name} を引いた！\n推定年収${g.estSalary}万円／スタート偏差値${g.hensachi}\n#現実直視RPG #日本人生ガチャ`;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent('https://realityrpg.pages.dev/')}`, '_blank');
+  }
+
+  // =========================
+  // 💸 手取りの現実（税金・社保スライム診断）
+  // =========================
+  function calcTax() {
+    const gross = Number(document.getElementById('t-gross').value); // 万円
+    document.getElementById('t-gross-val').textContent = `${gross.toLocaleString()}万円`;
+
+    // 日本の概算モデル（社会保険料約15% + 所得税累進 + 住民税10%）
+    const shaho = Math.round(gross * 0.148);
+    const taxable = Math.max(0, gross - shaho - 160);
+    let incomeTax = 0;
+    if (taxable <= 195) incomeTax = taxable * 0.05;
+    else if (taxable <= 330) incomeTax = taxable * 0.10 - 9.75;
+    else if (taxable <= 695) incomeTax = taxable * 0.20 - 42.75;
+    else if (taxable <= 900) incomeTax = taxable * 0.23 - 63.6;
+    else incomeTax = taxable * 0.33 - 153.6;
+    incomeTax = Math.max(0, Math.round(incomeTax));
+    const residentTax = Math.max(0, Math.round(taxable * 0.10));
+
+    let totalTax = shaho + incomeTax + residentTax;
+    const sk = activeSkills.tax;
+    let saved = 0;
+    if (sk.has('ideco')) saved += Math.round(Math.min(27.6, gross * 0.03) * 0.25);
+    if (sk.has('furusato')) saved += Math.round(Math.min(15, gross * 0.012));
+    totalTax = Math.max(0, totalTax - saved);
+
+    const net = Math.max(0, gross - totalTax);
+    const takeHomePct = Math.round((net / Math.max(1, gross)) * 100);
+    const monthlyNet = Math.round((net * 10000) / 12);
+
+    document.getElementById('t-hp-text').textContent = `手取り率 ${takeHomePct}%`;
+    const bar = document.getElementById('t-hp-bar');
+    bar.style.width = `${takeHomePct}%`;
+    bar.className = `bar-fill ${hpClass(takeHomePct)}`;
+
+    document.getElementById('t-net').textContent = `${net.toLocaleString()}万円`;
+    document.getElementById('t-monthly').textContent = `${monthlyNet.toLocaleString()}円`;
+    document.getElementById('t-shaho').textContent = `-${shaho.toLocaleString()}万円`;
+    document.getElementById('t-tax').textContent = `-${(incomeTax + residentTax).toLocaleString()}万円`;
+
+    document.getElementById('t-title').textContent = takeHomePct <= 72 ? '累進課税の洗礼を受ける高所得勇者' : takeHomePct <= 78 ? '社保スライムに削られる現役戦士' : '手取り率を死守する堅実市民';
+    document.getElementById('t-dialogue').textContent = `額面 ${gross}万円のうち、年間 ${totalTax}万円（月約${Math.round(totalTax * 10000 / 12).toLocaleString()}円）が税金・社会保険料として引かれている！${saved > 0 ? `（節税スキルで年約+${saved}万円を防衛中！）` : '下の節税スキルで反撃しよう。'}`;
+  }
+
+  // =========================
   // 今日の現実イベントガチャ
   // =========================
   function drawDailyEvent() {
@@ -156,6 +248,7 @@ window.RealityApp = (() => {
     if (quest === 'mortgage') { triggerShake('mortgage-monster'); calcMortgage(); }
     if (quest === 'income') { triggerShake('income-monster'); calcIncome(); }
     if (quest === 'fixed') { triggerShake('fixed-monster'); calcFixed(); }
+    if (quest === 'tax') { triggerShake('tax-monster'); calcTax(); }
   }
 
   function pmt(principalMan, annualRatePct, years) {
@@ -623,6 +716,8 @@ window.RealityApp = (() => {
     updateAdventurerStatus();
     renderCodex();
     drawDailyEvent();
+    rollQuickGacha();
+    calcTax();
     calcMortgage();
     calcIncome();
     calcFixed();
@@ -636,6 +731,9 @@ window.RealityApp = (() => {
     navigate,
     toggleMobileMenu,
     drawDailyEvent,
+    rollQuickGacha,
+    shareQuickGacha,
+    calcTax,
     toggleSkill,
     calcMortgage,
     calcIncome,

@@ -26,6 +26,7 @@
       <nav id="nav-links" class="nav-links" aria-label="メインナビゲーション">
         <button class="nav-btn active" data-view="home" onclick="RealityApp.navigate('home')">ホーム</button>
         <button class="nav-btn" data-view="world-life" onclick="RealityApp.navigate('world-life')">🇯🇵 日本人生RPG</button>
+        <button class="nav-btn" data-view="tax" onclick="RealityApp.navigate('tax')">💸 手取り診断</button>
         <button class="nav-btn" data-view="mortgage" onclick="RealityApp.navigate('mortgage')">🏠 住宅ローン</button>
         <button class="nav-btn" data-view="income" onclick="RealityApp.navigate('income')">📈 生涯年収</button>
         <button class="nav-btn" data-view="fixed" onclick="RealityApp.navigate('fixed')">👾 固定費討伐</button>
@@ -75,6 +76,15 @@
         </div>
       </div>
 
+      <!-- 3-Second Instant Gacha Banner (Viral Hook) -->
+      <div class="rpg-card" style="margin-bottom: 30px; border-color: rgba(245, 197, 66, 0.45); background: linear-gradient(135deg, rgba(245,197,66,0.08), var(--bg-panel));">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <span class="tag tag-gold">⚡ 3秒で遊べる・SNSで話題</span>
+          <button class="btn btn-cyan btn-sm" onclick="RealityApp.rollQuickGacha()">🎲 もう1回ガチャを引く</button>
+        </div>
+        <div id="quick-gacha-result"></div>
+      </div>
+
       <!-- Quest Grid -->
       <div id="quest-list" style="margin-bottom: 36px;">
         <h2 class="section-heading">クエストを えらんでください</h2>
@@ -82,15 +92,29 @@
           <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('world-life')">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <span class="tag tag-gold">NEW・日本政府統計</span>
+                <span class="tag tag-gold">NEW・47都道府県</span>
                 <span id="badge-clear-world-life" class="tag">⚔ 未挑戦</span>
               </div>
               <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">🇯🇵 日本・人生サバイバル</h3>
               <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
-                厚労省・総務省統計で都道府県×世帯年収ガチャ！0歳から老後まで上京・新NISA・マイホームを攻略する人生RPG。
+                47都道府県×世帯年収×職業ガチャ！全国偏差値と上位%を競う、日本政府統計ベースの人生RPG。
               </p>
             </div>
             <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ 人生をはじめる</div>
+          </article>
+
+          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('tax')">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag tag-crimson">NEW・手取りの現実</span>
+                <span id="badge-clear-tax" class="tag">⚔ 未挑戦</span>
+              </div>
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.15rem;">💸 税金・社保スライム診断</h3>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                額面年収から所得税・住民税・社会保険料でいくら奪われているか一撃で可視化！節税スキルで反撃。
+              </p>
+            </div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.9rem;">▶ 手取りを直視する</div>
           </article>
 
           <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('mortgage')">
@@ -178,6 +202,52 @@
     <!-- ==================== WORLD LIFE RPG VIEW ==================== -->
     <section id="view-world-life" class="view-section">
       <div id="world-life-root"></div>
+    </section>
+
+    <!-- ==================== TAX SLIME VIEW (NEW) ==================== -->
+    <section id="view-tax" class="view-section">
+      <h2 class="section-heading">💸 手取りの現実（vs 税金・社保スライム）</h2>
+      <div class="sim-layout">
+        <div class="rpg-card">
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="t-gross">あなたの額面年収</label><span id="t-gross-val" class="control-value">500万円</span></div>
+            <input id="t-gross" type="range" min="200" max="2000" step="25" value="500" oninput="RealityApp.calcTax()">
+          </div>
+          <div style="margin-top:20px;">
+            <div style="font-weight:700; font-size:0.9rem; color:var(--gold); margin-bottom:6px;">⚔ 節税・防衛スキル（ONにして手取りを守れ！）</div>
+            <div class="command-grid">
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('tax','ideco',this)">
+                <span class="cmd-title">🛡️ iDeCoの盾</span>
+                <span class="cmd-sub">所得控除で所得税・住民税を軽減</span>
+              </button>
+              <button class="cmd-btn" onclick="RealityApp.toggleSkill('tax','furusato',this)">
+                <span class="cmd-title">🎁 ふるさと納税の術</span>
+                <span class="cmd-sub">実質2,000円で返礼品を奪還</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="battle-stage">
+          <div id="tax-monster" class="monster-sprite">🫠</div>
+          <div class="monster-name">税金・社会保険料スライム</div>
+          <div id="t-title" class="tag tag-gold" style="margin-bottom:12px;">称号</div>
+          <div class="status-row"><span>手取り防衛ゲージ</span><strong id="t-hp-text" style="font-family:var(--font-mono);">手取り率 78%</strong></div>
+          <div class="bar-track"><div id="t-hp-bar" class="bar-fill hp-high" style="width:78%;"></div></div>
+
+          <div class="metric-grid">
+            <div class="metric-box"><div class="metric-label">年間手取り（概算）</div><div id="t-net" class="metric-val good">-</div></div>
+            <div class="metric-box"><div class="metric-label">月間手取り目安</div><div id="t-monthly" class="metric-val cyan">-</div></div>
+            <div class="metric-box"><div class="metric-label">社会保険料ダメージ</div><div id="t-shaho" class="metric-val danger">-</div></div>
+            <div class="metric-box"><div class="metric-label">所得税＋住民税ダメージ</div><div id="t-tax" class="metric-val danger">-</div></div>
+          </div>
+
+          <div id="t-dialogue" class="dialogue-box"></div>
+          <div class="stat-source-box" style="text-align:left;">
+            <strong>公的統計：</strong>財務省「国民負担率」は近年45%前後で推移。年収が上がるほど累進課税により手取り率は低下します。
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== MORTGAGE QUEST VIEW ==================== -->
