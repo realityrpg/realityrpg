@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SITE_URL = 'https://okanerpg.com';
-const ASSET_VERSION = '12';
+const ASSET_VERSION = '13';
 const LASTMOD = new Date().toISOString().slice(0, 10);
 
 const template = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8');
