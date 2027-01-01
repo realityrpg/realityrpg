@@ -1281,11 +1281,70 @@ a.rpg-card-interactive {
   text-align: right;
 }
 
+.wl-turn-flash {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  border-left: 4px solid var(--cyan);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.wl-turn-flash.gold {
+  border-left-color: var(--gold);
+  background: rgba(245, 197, 66, 0.12);
+}
+
+.wl-turn-flash.good {
+  border-left-color: var(--emerald);
+  background: rgba(52, 211, 153, 0.1);
+}
+
+.wl-turn-flash.bad {
+  border-left-color: var(--crimson);
+  background: rgba(248, 113, 113, 0.12);
+}
+
 @media (max-width: 600px) {
   .wl-trump-actions {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .wl-trump-actions .btn {
+    padding: 7px 4px;
+    font-size: 0.72rem;
+  }
+  .wl-trump-actions .btn span {
+    font-size: 0.64rem;
   }
 }
+
+/* Fix mobile 390px header overflow */
+@media (max-width: 480px) {
+  .header-inner {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .brand {
+    font-size: 0.96rem;
+    gap: 6px;
+  }
+  .brand-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 0.95rem;
+  }
+  .sfx-btn {
+    padding: 6px 8px;
+    font-size: 0.76rem;
+  }
+  .mobile-menu-btn {
+    padding: 6px 9px;
+    font-size: 0.78rem;
+  }
+}
+
 
 
 

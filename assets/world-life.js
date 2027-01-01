@@ -766,6 +766,15 @@ window.WorldLifeGame = (() => {
         `
         : `<div class="wl-trump-used">⚡ 奥義：使用済み</div>`;
 
+      const recentLogs = s.logs.slice(0, 2);
+      const flashType = recentLogs[0] ? recentLogs[0].type : 'info';
+      const turnFlashHtml = s.lastDelta
+        ? `<div class="wl-turn-flash ${flashType}">
+             <div><strong>▶ 前ターン結果：</strong>${s.lastDelta}</div>
+             ${recentLogs[0] && !recentLogs[0].text.includes(s.lastDelta.split('—')[1]?.trim() || '__NONE__') ? `<div style="margin-top:4px; font-size:0.8rem; color:var(--text-secondary);">${recentLogs[0].text}</div>` : ''}
+           </div>`
+        : '';
+
       bodyHtml = `
         <div class="rpg-window" style="margin-bottom: 16px; padding: 20px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -773,7 +782,7 @@ window.WorldLifeGame = (() => {
             <span class="tag tag-cyan">${s.era.icon} ${s.era.name}</span>
           </div>
           <p style="margin:0 0 12px; color:var(--text-secondary); font-size:0.93rem;">${stage.prompt}</p>
-          ${s.lastDelta ? `<div class="dialogue-box" style="margin:0 0 14px; font-size:0.86rem;">▶ 前ターン：${s.lastDelta}</div>` : ''}
+          ${turnFlashHtml}
           <div class="choice-list">
             ${choices.map((c, idx) => `
               <button class="choice-btn" onclick="WorldLifeGame.choose(${idx})">
@@ -793,13 +802,25 @@ window.WorldLifeGame = (() => {
            </div>`
         : '';
 
+      // 人生のターニングポイント（最もドラマチックなログ1件を自動抽出）
+      const tpLog = s.logs.find(l => l.text.includes('コンボ発動'))
+        || s.logs.find(l => l.text.includes('奥義'))
+        || s.logs.find(l => l.type === 'bad' && l.text.includes('波乱イベント'))
+        || s.logs.find(l => l.type === 'gold' && !l.text.includes('完走') && !l.text.includes('誕生'));
+      const turningPointHtml = tpLog
+        ? `<div class="wl-turn-flash ${tpLog.type}" style="text-align:left; margin:10px 0 14px;">
+             <strong>⚡ 人生のターニングポイント：</strong>${tpLog.text}
+           </div>`
+        : '';
+
       const nextQuest = s.boughtHome
         ? { id: 'mortgage', label: '🏠 住宅ローン耐久クエストで現実の金利を試算する' }
         : s.money < 2000
           ? { id: 'fixed', label: '👾 固定費討伐クエストで毎月の出血を止める' }
           : { id: 'retirement', label: '🕳️ 老後資金ダンジョンで95歳まで検証する' };
 
-      const offer = s.money < 2000 ? window.REALITY_STATS.affiliateOffers.fp_consult : window.REALITY_STATS.affiliateOffers.nisa_account;
+      const primaryOffer = s.money < 2000 ? window.REALITY_STATS.affiliateOffers.fp_consult : window.REALITY_STATS.affiliateOffers.nisa_account;
+      const secondaryOffer = s.money < 2000 ? window.REALITY_STATS.affiliateOffers.cheap_sim : window.REALITY_STATS.affiliateOffers.fp_consult;
       const rankColor = res.rank === 'SSS' ? '#f5c542' : res.rank === 'SS' ? '#38bdf8' : res.rank === 'S' ? '#34d399' : res.rank === 'D' ? '#f87171' : '#cbd5e1';
 
       bodyHtml = `
@@ -808,19 +829,25 @@ window.WorldLifeGame = (() => {
           <div style="font-family:var(--font-pixel); font-size:2.3rem; color:${rankColor}; margin:10px 0 4px;">RANK ${res.rank} ／ 偏差値 ${res.hensachi}</div>
           <div style="font-size:1.1rem; font-weight:700; margin-bottom:8px;">${res.rareTitle}（全国上位 ${res.topPct}）</div>
           ${vsResultHtml}
-          <p style="color:var(--text-secondary); margin:0 0 14px; font-size:0.92rem;">
+          <p style="color:var(--text-secondary); margin:0 0 10px; font-size:0.92rem;">
             ${r.icon} ${r.name}（${s.family.label} / ${s.job.icon}${s.job.name}）で ${s.age}歳までサバイバル！<br>
             最終資産：<strong>${s.money.toLocaleString()}万円</strong> ／ 人生スコア：<strong>${res.total} / 100</strong> ／ 称号図鑑：<strong>${rec.unlockedTitles.length}/${TOTAL_TITLES}</strong>
           </p>
+          ${turningPointHtml}
           <div class="hero-actions" style="justify-content:center; margin-bottom:18px;">
             <button class="btn btn-primary" onclick="WorldLifeGame.start(null)">🎲 もう一度生まれ直す</button>
             <button class="btn btn-cyan" onclick="WorldLifeGame.downloadCard()">📤 画像つきでシェア</button>
             <button class="btn btn-secondary" onclick="WorldLifeGame.shareX()">𝕏 挑戦状をポスト</button>
           </div>
           <div class="dialogue-box" style="border-color:var(--gold); position:relative; text-align:left;">
-            <div style="font-size:0.82rem; color:var(--gold); font-weight:700; margin-bottom:8px;">🎯 現実世界であなたの人生を攻略する次の一手</div>
+            <div style="font-size:0.82rem; color:var(--gold); font-weight:700; margin-bottom:8px;">🎯 現実世界であなたの人生を攻略する次の一手（2ルート比較）</div>
             <button class="btn btn-secondary btn-sm" style="width:100%; margin-bottom:10px;" onclick="RealityApp.navigate('${nextQuest.id}')">${nextQuest.label}</button>
-            ${window.RealityApp && window.RealityApp.renderOfferCard ? window.RealityApp.renderOfferCard(offer) : `<a class="btn btn-emerald btn-sm" href="${offer.url}" target="_blank" rel="noopener noreferrer">⚔ ${offer.cta}</a>`}
+            ${window.RealityApp && window.RealityApp.renderOfferCard ? `
+              <div class="offer-compare-grid">
+                ${window.RealityApp.renderOfferCard(primaryOffer, { choiceLabel: 'おすすめA' })}
+                ${window.RealityApp.renderOfferCard(secondaryOffer, { choiceLabel: '別ルートB' })}
+              </div>
+            ` : `<a class="btn btn-emerald btn-sm" href="${primaryOffer.url}" target="_blank" rel="noopener noreferrer">⚔ ${primaryOffer.cta}</a>`}
           </div>
         </div>
       `;

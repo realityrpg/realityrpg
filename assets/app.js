@@ -301,10 +301,13 @@ window.RealityApp = (() => {
     const jobs = window.REALITY_STATS.jobs;
     const job = jobs[Math.floor(Math.random() * jobs.length)];
     const estSalary = Math.round(region.avgSalary * job.mult);
-    const estNetLife = (estSalary * 0.78 * 38 / 10000).toFixed(2);
+    const estGrossLife = estSalary * 38;
+    const estNetLifeMan = Math.round(estGrossLife * 0.78);
+    const estTaxLostMan = estGrossLife - estNetLifeMan;
+    const estNetLife = (estNetLifeMan / 10000).toFixed(2);
     const hensachi = Math.min(76, Math.max(38, (44 + (estSalary - 450) * 0.045 + (family.startMoney * 0.03) - (region.costIndex - 1) * 8))).toFixed(1);
 
-    lastQuickGacha = { region, family, job, estSalary, estNetLife, hensachi };
+    lastQuickGacha = { region, family, job, estSalary, estNetLife, estTaxLostMan, hensachi };
     const el = document.getElementById('quick-gacha-result');
     if (!el) return;
     el.innerHTML = `
@@ -315,6 +318,9 @@ window.RealityApp = (() => {
           </div>
           <div style="font-size:0.86rem; color:var(--text-secondary);">
             推定年収 <strong>${estSalary}万円</strong> ／ 生涯手取り予測 <strong>約${estNetLife}億円</strong> ／ スタート偏差値 <strong style="color:var(--gold); font-size:1.05rem;">${hensachi}</strong>
+          </div>
+          <div style="font-size:0.78rem; color:var(--crimson); margin-top:3px;">
+            ※生涯で <strong>約${estTaxLostMan.toLocaleString()}万円</strong> が税金・社会保険料として天引き消滅する試算…
           </div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
