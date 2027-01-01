@@ -137,7 +137,7 @@ window.REALITY_ADS_CONFIG = {
         id: 'goods-emergency-food',
         badge: 'インフレ・防災備蓄',
         title: '📦 長期保存できるローリングストック備蓄食・飲料水',
-        desc: '物価高騰と災害リスクに同時対策。Amazon定期おトク便やセール時にまとめ買いして食費を防衛。',
+        desc: '物価高騰と災害リスクに同時対策。お買い物マラソンやセール時にまとめ買いして食費を防衛。',
         query: '防災 非常食 セット 長期保存 水',
         asin: '',
         customUrl: ''

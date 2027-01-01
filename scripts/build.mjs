@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SITE_URL = 'https://okanerpg.com';
-const ASSET_VERSION = '8';
+const ASSET_VERSION = '12';
 const LASTMOD = new Date().toISOString().slice(0, 10);
 
 const template = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8');
@@ -126,8 +126,11 @@ function renderPage({
   html = html.replace('{{BODY_ATTRS}}', bodyAttrs);
   html = html.replaceAll('{{ASSET_VERSION}}', ASSET_VERSION);
   html = html.replaceAll('{{HOME_H1_TAG}}', initialView === 'home' ? 'h1' : 'h2');
+  html = html.replaceAll('{{PRIVACY_H_TAG}}', initialView === 'privacy' ? 'h1' : 'h2');
+  html = html.replaceAll('{{TERMS_H_TAG}}', initialView === 'terms' ? 'h1' : 'h2');
+  html = html.replaceAll('{{ABOUT_H_TAG}}', initialView === 'about' ? 'h1' : 'h2');
 
-  const views = ['home', 'world-life', 'ranking', 'tax', 'furusato', 'mortgage', 'income', 'fixed', 'retirement', 'education', 'privacy', 'about'];
+  const views = ['home', 'world-life', 'ranking', 'tax', 'furusato', 'mortgage', 'income', 'fixed', 'retirement', 'education', 'privacy', 'terms', 'about'];
   for (const v of views) {
     html = html.replace(`{{ACTIVE_${v}}}`, v === initialView ? ' active' : '');
     html = html.replace(`{{HERO_${v}}}`, heroByView[v] ? `      ${heroByView[v]}` : '');
@@ -532,7 +535,7 @@ for (const r of STATS.regions) {
 }
 
 // =========================================================================
-// 4.5 独立法務・運営ページ（AdSense審査クローラー対策：/privacy/, /about/）
+// 4.5 独立法務・運営ページ（AdSense審査クローラー対策：/privacy/, /terms/, /about/）
 // =========================================================================
 renderPage({
   outPath: 'privacy/index.html',
@@ -545,12 +548,24 @@ renderPage({
     ogTitle: 'プライバシーポリシー・広告配信・免責事項｜現実直視RPG',
     ogDesc: '現実直視RPGの入力データの取り扱い・広告配信・アクセス解析・免責事項を掲載しています。',
     ogImage: `${SITE_URL}/assets/ogp.jpg?v=2`
-  }),
-  heroByView: {
-    privacy: `<div class="rpg-card" style="margin-bottom:16px; padding:16px 20px;"><h1 class="pixel-title" style="margin:0; font-size:1.35rem; color:var(--gold);">🔒 プライバシーポリシー・広告配信・免責事項</h1></div>`
-  }
+  })
 });
 addSitemap('/privacy/', '0.4');
+
+renderPage({
+  outPath: 'terms/index.html',
+  initialView: 'terms',
+  bodyAttrs: ' data-initial-view="terms"',
+  headMeta: buildHeadMeta({
+    title: '利用規約｜現実直視RPG',
+    desc: '現実直視RPG（okanerpg.com）の利用規約、シミュレーション結果の免責事項、禁止事項、知的財産権について定めています。',
+    canonical: `${SITE_URL}/terms/`,
+    ogTitle: '利用規約｜現実直視RPG',
+    ogDesc: '現実直視RPGの利用規約および免責事項をご案内しています。',
+    ogImage: `${SITE_URL}/assets/ogp.jpg?v=2`
+  })
+});
+addSitemap('/terms/', '0.4');
 
 renderPage({
   outPath: 'about/index.html',
@@ -563,12 +578,68 @@ renderPage({
     ogTitle: '運営者情報・お問い合わせ｜現実直視RPG',
     ogDesc: '現実直視RPGの運営者情報およびお問い合わせ窓口のご案内です。',
     ogImage: `${SITE_URL}/assets/ogp.jpg?v=2`
-  }),
-  heroByView: {
-    about: `<div class="rpg-card" style="margin-bottom:16px; padding:16px 20px;"><h1 class="pixel-title" style="margin:0; font-size:1.35rem; color:var(--gold);">ℹ️ 運営者情報・お問い合わせ</h1></div>`
-  }
+  })
 });
 addSitemap('/about/', '0.4');
+
+// =========================================================================
+// 4.8 カスタム 404 ページ（ソフト404防止）
+// =========================================================================
+{
+  const notFoundHtml = `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ページが見つかりません（404）｜現実直視RPG</title>
+  <meta name="robots" content="noindex, follow">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=${ASSET_VERSION}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/" class="brand">
+        <span class="brand-icon">⚔</span>
+        <span>現実直視RPG</span>
+      </a>
+    </div>
+  </header>
+  <main class="container" style="padding:48px 16px; max-width:720px; text-align:center;">
+    <div class="rpg-window" style="padding:32px 24px;">
+      <div style="font-size:3rem; margin-bottom:12px;">🗺️</div>
+      <span class="tag tag-crimson" style="margin-bottom:12px;">HTTP 404 NOT FOUND</span>
+      <h1 class="pixel-title" style="margin:0 0 12px; font-size:1.5rem; color:var(--gold);">お探しのダンジョンは見つかりませんでした</h1>
+      <p style="color:var(--text-secondary); font-size:0.92rem; margin:0 0 24px;">
+        URLが変更されたか、存在しないページの可能性があります。トップページまたは各クエストからお進みください。
+      </p>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+        <a href="/" class="btn btn-primary">⚔ トップページへ戻る</a>
+        <a href="/japan-life/" class="btn btn-cyan">🇯🇵 47都道府県人生ガチャ</a>
+        <a href="/tax/" class="btn btn-secondary">💸 手取り診断</a>
+        <a href="/furusato/" class="btn btn-secondary">🎁 ふるさと納税上限</a>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-links">
+        <a href="/">ホーム</a>
+        <a href="/privacy/">プライバシーポリシー</a>
+        <a href="/terms/">利用規約</a>
+        <a href="/about/">運営者情報・お問い合わせ</a>
+      </div>
+      <div>© 2026–2027 現実直視RPG</div>
+    </div>
+  </footer>
+</body>
+</html>
+`;
+  fs.writeFileSync(path.join(ROOT, '404.html'), notFoundHtml, 'utf8');
+}
 
 // =========================================================================
 // 5. sitemap.xml 自動生成
@@ -582,4 +653,4 @@ const sitemapXml = [
 ].join('\n');
 
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemapXml, 'utf8');
-console.log(`✅ Build complete! Generated ${sitemapEntries.length} pages + sitemap.xml (asset v=${ASSET_VERSION}).`);
+console.log(`✅ Build complete! Generated ${sitemapEntries.length} pages + 404.html + sitemap.xml (asset v=${ASSET_VERSION}).`);
