@@ -1165,5 +1165,46 @@ a.rpg-card-interactive {
   border-top: none;
 }
 
+/* 2-Choice Comparison CRO Grid */
+.offer-compare-wrap {
+  margin-top: 14px;
+  text-align: left;
+}
+
+.offer-compare-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.offer-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.offer-compare-grid .offer-card {
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.offer-card-alt {
+  border-color: rgba(56, 189, 248, 0.5) !important;
+}
+
+.offer-card-alt .offer-card-kicker {
+  color: var(--cyan);
+}
+
+@media (max-width: 720px) {
+  .offer-compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 
 

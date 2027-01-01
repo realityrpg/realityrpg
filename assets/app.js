@@ -200,8 +200,17 @@ window.RealityApp = (() => {
     return list[list.length - 1];
   }
 
-  // 💰 現実の対策アクションパネル（サービス名・メリット・自動PR判定つき）
-  function renderOfferCard(offer, { headline, isUrgent = false } = {}) {
+  // 💰 現実の対策アクションパネル（サービス名・メリット・2択比較・自動PR判定つき）
+  const ALT_OFFER_MAP = {
+    mortgage_refinance: 'fp_consult',
+    furusato: 'nisa_account',
+    nisa_account: 'fp_consult',
+    career_change: 'nisa_account',
+    cheap_sim: 'fp_consult',
+    fp_consult: 'nisa_account'
+  };
+
+  function renderOfferCard(offer, { headline, isUrgent = false, choiceLabel = '' } = {}) {
     if (!offer) return '';
     const isAff = Boolean(offer.isAffiliate);
     const relAttr = isAff ? 'noopener noreferrer sponsored' : 'noopener noreferrer';
@@ -213,14 +222,19 @@ window.RealityApp = (() => {
     const pixelHtml = offer.impPixel
       ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${offer.impPixel}" alt="" loading="lazy">`
       : '';
-    const btnClass = isUrgent ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm';
+    const btnClass = isUrgent ? 'btn btn-secondary btn-sm' : (choiceLabel === '別ルートB' ? 'btn btn-cyan btn-sm' : 'btn btn-primary btn-sm');
     const btnStyle = isUrgent ? 'width:100%; border-color:var(--crimson);' : 'width:100%;';
     const ctaLabel = isAff ? `${offer.cta}（PR）` : offer.cta;
+    const kickerText = isUrgent
+      ? '🆘 緊急クエスト：HP危険水域！'
+      : choiceLabel
+        ? `⚔ ${choiceLabel}：${offer.category}`
+        : '⚔ 現実世界で装備を発動する';
 
     return `
-      <div class="dialogue-box offer-card ${isUrgent ? 'offer-card-urgent' : ''}" style="margin-top: 12px; animation: fadeIn 0.25s ease; position:relative;">
+      <div class="dialogue-box offer-card ${isUrgent ? 'offer-card-urgent' : ''} ${choiceLabel === '別ルートB' ? 'offer-card-alt' : ''}" style="animation: fadeIn 0.25s ease; position:relative;">
         <div class="offer-card-head">
-          <span class="offer-card-kicker">${isUrgent ? '🆘 緊急クエスト：HP危険水域！' : '⚔ 現実世界で装備を発動する'}</span>
+          <span class="offer-card-kicker">${kickerText}</span>
           <div class="offer-card-badges">${subBadge}${prBadge}</div>
         </div>
         ${offer.serviceName ? `<div class="offer-service-name">${offer.serviceName}</div>` : ''}
@@ -232,7 +246,7 @@ window.RealityApp = (() => {
     `;
   }
 
-  function renderActionPanel(containerId, { offerKey, customHeadline, urgentFp = false, showMain = true }) {
+  function renderActionPanel(containerId, { offerKey, altOfferKey, customHeadline, urgentFp = false, showMain = true }) {
     const el = document.getElementById(containerId);
     if (!el) return;
     if (!showMain && !urgentFp) {
@@ -241,14 +255,34 @@ window.RealityApp = (() => {
     }
     const offers = window.REALITY_STATS.affiliateOffers;
     const mainOffer = offers[offerKey];
-    const fpOffer = offers.fp_consult;
+    const resolvedAltKey = altOfferKey || (urgentFp && offerKey !== 'fp_consult' ? 'fp_consult' : ALT_OFFER_MAP[offerKey]);
+    const altOffer = resolvedAltKey && resolvedAltKey !== offerKey ? offers[resolvedAltKey] : null;
+
+    if (showMain && mainOffer && altOffer) {
+      el.innerHTML = `
+        <div class="offer-compare-wrap">
+          <div class="offer-compare-title">🎯 現実世界でHPを回復する「2つの攻略ルート」を比較</div>
+          <div class="offer-compare-grid">
+            ${renderOfferCard(mainOffer, { headline: customHeadline, isUrgent: false, choiceLabel: 'おすすめA' })}
+            ${renderOfferCard(altOffer, {
+              headline: urgentFp && resolvedAltKey === 'fp_consult'
+                ? 'このまま放置すると家計ダメージが拡大中。プロに無料で保険・老後・家計の処方箋を作ってもらおう。'
+                : altOffer.desc,
+              isUrgent: Boolean(urgentFp && resolvedAltKey === 'fp_consult'),
+              choiceLabel: urgentFp && resolvedAltKey === 'fp_consult' ? '' : '別ルートB'
+            })}
+          </div>
+        </div>
+      `;
+      return;
+    }
 
     let html = '';
     if (showMain && mainOffer) {
       html += renderOfferCard(mainOffer, { headline: customHeadline, isUrgent: false });
     }
     if (urgentFp && (!showMain || offerKey !== 'fp_consult')) {
-      html += renderOfferCard(fpOffer, {
+      html += renderOfferCard(offers.fp_consult, {
         headline: 'このまま放置すると家計ダメージが拡大中。プロに無料で保険・老後・家計の処方箋を作ってもらおう。',
         isUrgent: true
       });
