@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=5">
+  <link rel="stylesheet" href="/assets/style.css?v=6">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -67,6 +67,7 @@
         <a href="/" class="nav-btn active" data-view="home" onclick="RealityApp.navigate('home'); return false;">ホーム</a>
         <a href="/japan-life/" class="nav-btn" data-view="world-life" onclick="RealityApp.navigate('world-life'); return false;">🇯🇵 人生ガチャ</a>
         <a href="/tax/" class="nav-btn" data-view="tax" onclick="RealityApp.navigate('tax'); return false;">💸 手取り</a>
+        <a href="/furusato/" class="nav-btn" data-view="furusato" onclick="RealityApp.navigate('furusato'); return false;">🎁 ふるさと納税</a>
         <a href="/mortgage/" class="nav-btn" data-view="mortgage" onclick="RealityApp.navigate('mortgage'); return false;">🏠 住宅ローン</a>
         <a href="/income/" class="nav-btn" data-view="income" onclick="RealityApp.navigate('income'); return false;">📈 生涯年収</a>
         <a href="/fixed/" class="nav-btn" data-view="fixed" onclick="RealityApp.navigate('fixed'); return false;">👾 固定費</a>
@@ -187,6 +188,20 @@
               </p>
             </div>
             <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ 手取りを直視する</div>
+          </a>
+
+          <a href="/furusato/" class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('furusato'); return false;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="tag tag-emerald">上限いくら？</span>
+                <span id="badge-clear-furusato" class="tag">⚔ 未挑戦</span>
+              </div>
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.12rem;">🎁 ふるさと納税ダンジョン</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">
+                年収・家族構成・iDeCoから「実質2,000円でいくらまで寄付できるか」を一発診断！返礼品価値も可視化。
+              </p>
+            </div>
+            <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ 上限を計算する</div>
           </a>
 
           <a href="/mortgage/" class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('mortgage'); return false;">
@@ -366,6 +381,85 @@
         </div>
       </div>
     
+
+    </section>
+
+    <!-- ==================== FURUSATO QUEST VIEW ==================== -->
+    <section id="view-furusato" class="view-section">
+
+      <h2 class="section-heading">🎁 ふるさと納税・上限ダンジョン（vs 返礼品トレジャーミミック）</h2>
+      <div class="sim-layout">
+        <div class="rpg-card">
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="fu-gross">あなたの額面年収</label><span id="fu-gross-val" class="control-value">500万円</span></div>
+            <input id="fu-gross" type="range" min="200" max="2000" step="25" value="500" oninput="RealityApp.calcFurusato()">
+            <div class="preset-chips">
+              <button type="button" class="preset-chip" onclick="RealityApp.setVal('fu-gross',350,RealityApp.calcFurusato)">350万</button>
+              <button type="button" class="preset-chip" onclick="RealityApp.setVal('fu-gross',500,RealityApp.calcFurusato)">500万</button>
+              <button type="button" class="preset-chip" onclick="RealityApp.setVal('fu-gross',700,RealityApp.calcFurusato)">700万</button>
+              <button type="button" class="preset-chip" onclick="RealityApp.setVal('fu-gross',1000,RealityApp.calcFurusato)">1,000万</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="fu-family">家族構成（配偶者控除・扶養）</label></div>
+            <select id="fu-family" onchange="RealityApp.calcFurusato()">
+              <option value="single">独身 または 共働き（配偶者控除なし）</option>
+              <option value="spouse">夫婦（配偶者控除あり・専業主婦/夫）</option>
+              <option value="hs1">共働き ＋ 高校生1人（16〜18歳）</option>
+              <option value="uni1">共働き ＋ 大学生1人（19〜22歳）</option>
+              <option value="spouse_hs1">夫婦 ＋ 高校生1人</option>
+              <option value="spouse_uni1">夫婦 ＋ 大学生1人</option>
+              <option value="spouse_hs1_uni1">夫婦 ＋ 高校生1人 ＋ 大学生1人</option>
+            </select>
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">※中学生以下（15歳以下）の子どもは控除額に影響しません。</div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="fu-ideco">iDeCo（毎月掛金）</label><span id="fu-ideco-val" class="control-value">0円/月</span></div>
+            <input id="fu-ideco" type="range" min="0" max="23000" step="1000" value="0" oninput="RealityApp.calcFurusato()">
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">※iDeCo掛金があると所得控除が増え、ふるさと納税上限が少し下がります。</div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header"><label class="control-label" for="fu-other">その他控除（医療費・生命保険など）</label><span id="fu-other-val" class="control-value">0万円</span></div>
+            <input id="fu-other" type="range" min="0" max="50" step="2" value="0" oninput="RealityApp.calcFurusato()">
+          </div>
+
+          <div style="margin-top:14px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="RealityApp.navigate('tax')">💸 この年収の手取り内訳を見る</button>
+          </div>
+        </div>
+
+        <div class="rpg-window">
+          <div class="monster-stage">
+            <div id="furusato-monster" class="monster-avatar">🎁</div>
+            <div class="monster-info">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong class="pixel-title">返礼品トレジャーミミック</strong>
+                <span id="fu-hp-text" style="font-family:var(--font-mono); font-weight:700; color:var(--gold);">上限 61,000円</span>
+              </div>
+              <div class="bar-track" style="margin:6px 0;"><div id="fu-hp-bar" class="bar-fill hp-high" style="width:65%;"></div></div>
+              <div style="font-size:0.8rem; color:var(--text-muted);">称号：<strong id="fu-title" style="color:var(--gold);">-</strong></div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-label">控除上限額の目安</div><div id="fu-limit" class="kpi-value val-gold">-</div></div>
+            <div class="kpi-box"><div class="kpi-label">安全ライン（90%推奨）</div><div id="fu-safe" class="kpi-value val-cyan">-</div></div>
+            <div class="kpi-box"><div class="kpi-label">返礼品の価値目安(30%)</div><div id="fu-gift" class="kpi-value val-emerald">-</div></div>
+            <div class="kpi-box"><div class="kpi-label">実質おトク額(−2千円)</div><div id="fu-profit" class="kpi-value val-emerald">-</div></div>
+          </div>
+
+          <div id="fu-dialogue" class="dialogue-box">▶ 控除上限額を計算中...</div>
+          <div id="fu-action-panel"></div>
+
+          <div class="share-bar">
+            <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('furusato')">𝕏 で上限額を叫ぶ</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('furusato')">📸 結果カードを保存/シェア</button>
+          </div>
+        </div>
+      </div>
 
     </section>
 
@@ -885,6 +979,7 @@
         <a href="/" onclick="RealityApp.navigate('home'); return false;">ホーム</a>
         <a href="/japan-life/" onclick="RealityApp.navigate('world-life'); return false;">日本人生RPG</a>
         <a href="/tax/" onclick="RealityApp.navigate('tax'); return false;">手取り診断</a>
+        <a href="/furusato/" onclick="RealityApp.navigate('furusato'); return false;">ふるさと納税上限</a>
         <a href="/mortgage/" onclick="RealityApp.navigate('mortgage'); return false;">住宅ローン</a>
         <a href="/income/" onclick="RealityApp.navigate('income'); return false;">生涯年収</a>
         <a href="/fixed/" onclick="RealityApp.navigate('fixed'); return false;">固定費討伐</a>
@@ -903,9 +998,9 @@
     </div>
   </footer>
 
-  <script src="/assets/ads-config.js?v=5" defer></script>
-  <script src="/assets/stats-data.js?v=5" defer></script>
-  <script src="/assets/world-life.js?v=5" defer></script>
-  <script src="/assets/app.js?v=5" defer></script>
+  <script src="/assets/ads-config.js?v=6" defer></script>
+  <script src="/assets/stats-data.js?v=6" defer></script>
+  <script src="/assets/world-life.js?v=6" defer></script>
+  <script src="/assets/app.js?v=6" defer></script>
 </body>
 </html>

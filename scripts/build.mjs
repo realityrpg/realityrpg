@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SITE_URL = 'https://okanerpg.com';
-const ASSET_VERSION = '5';
+const ASSET_VERSION = '6';
 const LASTMOD = new Date().toISOString().slice(0, 10);
 
 const template = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8');
@@ -109,7 +109,7 @@ function renderPage({
   html = html.replaceAll('{{ASSET_VERSION}}', ASSET_VERSION);
   html = html.replaceAll('{{HOME_H1_TAG}}', initialView === 'home' ? 'h1' : 'h2');
 
-  const views = ['home', 'world-life', 'tax', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
+  const views = ['home', 'world-life', 'tax', 'furusato', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
   for (const v of views) {
     html = html.replace(`{{ACTIVE_${v}}}`, v === initialView ? ' active' : '');
     html = html.replace(`{{HERO_${v}}}`, heroByView[v] ? `      ${heroByView[v]}` : '');
@@ -130,7 +130,10 @@ function buildTaxLinksHtml(currentGross = null) {
     <div class="rpg-card page-seo-card" style="margin-top:16px;">
       <h3>📊 年収別・手取り早見＆詳細シミュレーション一覧</h3>
       <p style="font-size:0.84rem; color:var(--text-secondary); margin:4px 0 8px;">気になる年収帯をタップすると、該当額面が初期セットされた状態で手取り・社会保険料・ふるさと納税上限をすぐ確認できます。</p>
-      <div class="seo-links-grid">${chips}</div>
+      <div class="seo-links-grid">
+        <a class="seo-link-chip" style="border-color:var(--emerald); color:var(--emerald);" href="/furusato/">🎁 ふるさと納税・控除上限を詳しく計算する</a>
+        ${chips}
+      </div>
     </div>`;
 }
 
@@ -207,6 +210,83 @@ for (const slug of ['japan-life', 'tax', 'mortgage', 'income', 'fixed', 'retirem
     seoByView: { [p.viewId]: seoExtra }
   });
   addSitemap(`/${slug}/`, '0.9');
+}
+
+// =========================================================================
+// 2.5 新クエスト：🎁 ふるさと納税・控除上限シミュレーション (/furusato/)
+// =========================================================================
+{
+  const furusatoFaq = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: '年収500万円のふるさと納税上限額はいくらですか？',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: '独身・共働き（配偶者控除なし）の会社員の場合、ふるさと納税の控除上限額は約61,000円が目安です。夫婦（配偶者控除あり）の場合は約49,000円前後になります。'
+        }
+      },
+      {
+        '@type': 'Question',
+        name: 'iDeCoや住宅ローン控除があるとふるさと納税の上限は下がりますか？',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: 'はい。iDeCoは掛金全額が所得控除となるため、課税所得と住民税所得割額が減少し、ふるさと納税の上限額もその分下がります。住宅ローン控除も住民税から控除し切れる場合は上限に影響します。'
+        }
+      },
+      {
+        '@type': 'Question',
+        name: '上限額を超えて寄付するとどうなりますか？',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: '控除上限額を超えた分は税金の控除対象外となり、純粋な自己負担になります。当シミュレーターでは安全のため、上限の90%ラインを目安として表示しています。'
+        }
+      }
+    ]
+  };
+
+  const furusatoHero = `<div class="rpg-card" style="margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.45);">
+        <span class="tag tag-emerald" style="margin-bottom:8px;">総務省 控除計算式モデル準拠・iDeCo対応</span>
+        <h1 class="pixel-title" style="margin:0 0 8px; font-size:1.35rem; color:var(--gold);">🎁 ふるさと納税 控除上限額シミュレーション（上限ダンジョン）</h1>
+        <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">額面年収・家族構成・iDeCo掛金・その他控除から、実質2,000円負担でいくらまで寄付できるか（控除上限額・安全ライン・返礼品価値目安）を瞬時に計算します。</p>
+      </div>`;
+
+  const furusatoSeo = `<div class="rpg-card page-seo-card">
+        <h2>📋 年収別・ふるさと納税 控除上限額の早見目安（独身・共働き）</h2>
+        <div class="seo-stat-grid">
+          <div class="seo-stat-card"><div class="label">年収300万円</div><div class="val">約28,000円</div></div>
+          <div class="seo-stat-card"><div class="label">年収400万円</div><div class="val">約42,000円</div></div>
+          <div class="seo-stat-card"><div class="label">年収500万円</div><div class="val">約61,000円</div></div>
+          <div class="seo-stat-card"><div class="label">年収600万円</div><div class="val">約77,000円</div></div>
+          <div class="seo-stat-card"><div class="label">年収700万円</div><div class="val">約108,000円</div></div>
+          <div class="seo-stat-card"><div class="label">年収800万円</div><div class="val">約129,000円</div></div>
+          <div class="seo-stat-card"><div class="label">年収1,000万円</div><div class="val">約176,000円</div></div>
+        </div>
+        <h2>❓ ふるさと納税の上限計算に関するよくある質問</h2>
+        ${furusatoFaq.mainEntity.map(q => `<div class="faq-item"><h3>Q. ${escHtml(q.name)}</h3><p>${escHtml(q.acceptedAnswer.text)}</p></div>`).join('')}
+        <h3>📚 参照している公的統計・一次ソース</h3>
+        <p style="font-size:0.82rem; color:var(--text-muted);">出典：<a href="https://www.soumu.go.jp/main_sosiki/jichi_zeisei/czaisei/czaisei_seido/furusato/mechanism/deduction.html" target="_blank" rel="noopener noreferrer">総務省「ふるさと納税のしくみ（税金の控除について）」</a>に基づく概算モデルです。正確な上限額は源泉徴収票や自治体・税理士にご確認ください。</p>
+      </div>${buildTaxLinksHtml(null)}`;
+
+  renderPage({
+    outPath: 'furusato/index.html',
+    initialView: 'furusato',
+    bodyAttrs: ' data-initial-view="furusato"',
+    headMeta: buildHeadMeta({
+      title: '【無料】ふるさと納税 控除上限額シミュレーション｜いくらまで得か一発計算【現実直視RPG】',
+      desc: '年収200万〜2,000万円・家族構成・iDeCo対応！実質2,000円でいくらまでふるさと納税できるか（上限額・安全ライン・返礼品価値目安）を総務省計算式モデルで無料診断。',
+      canonical: `${SITE_URL}/furusato/`,
+      ogTitle: 'ふるさと納税 控除上限額シミュレーション｜いくらまでできる？【現実直視RPG】',
+      ogDesc: '年収・家族構成・iDeCoから、実質2,000円で寄付できる上限額と返礼品の価値目安を一発計算！',
+      ogImage: `${SITE_URL}/assets/ogp-tax.jpg?v=2`
+    }),
+    extraHead: `  <script type="application/ld+json">\n  ${JSON.stringify(furusatoFaq)}\n  </script>`,
+    heroByView: { furusato: furusatoHero },
+    seoByView: { furusato: furusatoSeo }
+  });
+  addSitemap('/furusato/', '0.9');
 }
 
 // =========================================================================

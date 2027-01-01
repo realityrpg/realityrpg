@@ -4,12 +4,13 @@ window.RealityApp = (() => {
   const PROFILE_KEY = 'realityrpg_v4_profile';
   const SNAPSHOT_KEY = 'realityrpg_v4_snapshots';
   const METRICS_KEY = 'realityrpg_v4_metrics';
-  const QUEST_IDS = ['world-life', 'tax', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
+  const QUEST_IDS = ['world-life', 'tax', 'furusato', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
 
   const VIEW_URL_MAP = {
     home: '/',
     'world-life': '/japan-life/',
     tax: '/tax/',
+    furusato: '/furusato/',
     mortgage: '/mortgage/',
     income: '/income/',
     fixed: '/fixed/',
@@ -26,6 +27,7 @@ window.RealityApp = (() => {
     home: '現実直視RPG｜手取り・住宅ローン・47都道府県人生ガチャを政府統計で攻略',
     'world-life': '【無料】日本47都道府県×世帯年収 人生ガチャRPG｜現実直視RPG',
     tax: '【無料】年収別 手取り計算シミュレーション｜税金・社保を一発診断【現実直視RPG】',
+    furusato: '【無料】ふるさと納税 控除上限額シミュレーション｜いくらまで得か一発計算【現実直視RPG】',
     mortgage: '【無料】住宅ローン金利上昇シミュレーション｜+1.0%・+1.5%耐久チェック【現実直視RPG】',
     income: '【無料】生涯年収・インフレ目減りシミュレーション｜国税庁統計比較【現実直視RPG】',
     fixed: '【無料】固定費見直し・10年間ダメージ診断｜通信費・保険・サブスク【現実直視RPG】',
@@ -190,6 +192,7 @@ window.RealityApp = (() => {
     const path = location.pathname.replace(/\/+$/, '') || '/';
     if (path.startsWith('/japan-life')) return 'world-life';
     if (path.startsWith('/tax')) return 'tax';
+    if (path.startsWith('/furusato')) return 'furusato';
     if (path.startsWith('/mortgage')) return 'mortgage';
     if (path.startsWith('/income')) return 'income';
     if (path.startsWith('/fixed')) return 'fixed';
@@ -232,11 +235,12 @@ window.RealityApp = (() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     const hud = document.getElementById('mobile-hud');
-    const simViews = ['tax', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
+    const simViews = ['tax', 'furusato', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
     if (hud) hud.classList.toggle('visible', simViews.includes(viewId));
 
     if (viewId === 'world-life' && window.WorldLifeGame) window.WorldLifeGame.render();
     else if (viewId === 'tax') calcTax();
+    else if (viewId === 'furusato') calcFurusato();
     else if (viewId === 'mortgage') calcMortgage();
     else if (viewId === 'income') calcIncome();
     else if (viewId === 'fixed') calcFixed();
@@ -1002,6 +1006,102 @@ window.RealityApp = (() => {
   }
 
   // =========================
+  // 6. 🎁 ふるさと納税・上限ダンジョン（総務省計算式モデル）
+  // =========================
+  function calcFurusato() {
+    const grossEl = document.getElementById('fu-gross');
+    if (!grossEl) return;
+    const gross = Number(grossEl.value);
+    const familyType = document.getElementById('fu-family')?.value || 'single';
+    const idecoMonthly = Number(document.getElementById('fu-ideco')?.value || 0);
+    const otherDed = Number(document.getElementById('fu-other')?.value || 0);
+
+    const grossValEl = document.getElementById('fu-gross-val');
+    const idecoValEl = document.getElementById('fu-ideco-val');
+    const otherValEl = document.getElementById('fu-other-val');
+    if (grossValEl) grossValEl.textContent = `${gross.toLocaleString()}万円`;
+    if (idecoValEl) idecoValEl.textContent = `${idecoMonthly.toLocaleString()}円/月`;
+    if (otherValEl) otherValEl.textContent = `${otherDed.toLocaleString()}万円`;
+
+    const salaryDed = gross <= 162.5 ? 55
+      : gross <= 180 ? gross * 0.4 - 10
+      : gross <= 360 ? gross * 0.3 + 8
+      : gross <= 660 ? gross * 0.2 + 44
+      : gross <= 850 ? gross * 0.1 + 110
+      : 195;
+    const shaho = Math.min(135, gross * 0.148);
+
+    const familyDedMap = {
+      single: { inc: 48, res: 43, label: '独身・共働き' },
+      spouse: { inc: 48 + 38, res: 43 + 33, label: '夫婦（配偶者控除あり）' },
+      hs1: { inc: 48 + 38, res: 43 + 33, label: '共働き＋高校生1人' },
+      uni1: { inc: 48 + 63, res: 43 + 45, label: '共働き＋大学生1人' },
+      spouse_hs1: { inc: 48 + 76, res: 43 + 66, label: '夫婦＋高校生1人' },
+      spouse_uni1: { inc: 48 + 101, res: 43 + 78, label: '夫婦＋大学生1人' },
+      spouse_hs1_uni1: { inc: 48 + 139, res: 43 + 111, label: '夫婦＋高校生1人＋大学生1人' }
+    };
+    const fDed = familyDedMap[familyType] || familyDedMap.single;
+    const idecoYearMan = (idecoMonthly * 12) / 10000;
+
+    const taxableInc = Math.max(0, gross - salaryDed - shaho - fDed.inc - idecoYearMan - otherDed);
+    const taxableRes = Math.max(0, gross - salaryDed - shaho - fDed.res - idecoYearMan - otherDed);
+
+    let baseRate = 0.05;
+    if (taxableInc > 1800) baseRate = 0.40;
+    else if (taxableInc > 900) baseRate = 0.33;
+    else if (taxableInc > 695) baseRate = 0.23;
+    else if (taxableInc > 330) baseRate = 0.20;
+    else if (taxableInc > 195) baseRate = 0.10;
+    const marginalRate = baseRate * 1.021;
+
+    const resTaxYen = taxableRes * 10000 * 0.10;
+    const rawLimit = resTaxYen > 0 ? Math.floor((resTaxYen * 0.2) / (0.9 - marginalRate) + 2000) : 2000;
+    const limitYen = Math.max(2000, Math.floor(rawLimit / 1000) * 1000);
+    const safeLimitYen = Math.max(2000, Math.floor((limitYen * 0.9) / 1000) * 1000);
+    const giftValueYen = Math.round(limitYen * 0.3);
+    const netProfitYen = Math.max(0, giftValueYen - 2000);
+
+    const hp = Math.max(15, Math.min(100, Math.round(25 + Math.min(75, (limitYen / 180000) * 75))));
+    document.getElementById('fu-hp-text').textContent = `上限 ${limitYen.toLocaleString()}円`;
+    const bar = document.getElementById('fu-hp-bar');
+    bar.style.width = `${hp}%`;
+    bar.className = `bar-fill ${hpClass(hp)}`;
+
+    document.getElementById('fu-limit').textContent = `${limitYen.toLocaleString()}円`;
+    document.getElementById('fu-safe').textContent = `${safeLimitYen.toLocaleString()}円`;
+    document.getElementById('fu-gift').textContent = `約${giftValueYen.toLocaleString()}円相当`;
+    document.getElementById('fu-profit').textContent = `+${netProfitYen.toLocaleString()}円`;
+
+    const riceKg = Math.max(5, Math.floor(limitYen / 12000) * 10);
+    const title = limitYen >= 150000 ? '返礼品フルコースを制する納税貴族'
+      : limitYen >= 70000 ? '実質2,000円で食費を削る節税ハンター'
+      : limitYen >= 30000 ? '賢く返礼品を奪還する堅実勇者'
+      : '無理せず安全ラインで回収する見習い勇者';
+
+    const lootNote = limitYen >= 60000
+      ? `お米なら約${riceKg}kg相当、または黒毛和牛＋日用品セットまで実質2,000円で獲得可能！`
+      : `お米約${riceKg}kgやトイレットペーパー・ティッシュなど生活必需品の補填に最適！`;
+
+    document.getElementById('fu-title').textContent = title;
+    document.getElementById('fu-dialogue').textContent = `▶ 返礼品トレジャーミミック出現！年収${gross}万円（${fDed.label}）の上限目安は ${limitYen.toLocaleString()}円（安全ライン ${safeLimitYen.toLocaleString()}円）。${lootNote}${idecoMonthly > 0 ? '（※iDeCo掛金による上限変動も反映済み）' : ''}`;
+
+    markQuestCleared('furusato');
+    updateMobileHud('🎁', hp, `上限 ${(limitYen / 10000).toFixed(1)}万`);
+    saveSnapshot('furusato', { hp, gross, limitYen, safeLimitYen, giftValueYen, netProfitYen });
+
+    renderActionPanel('fu-action-panel', {
+      offerKey: 'furusato',
+      altOfferKey: 'nisa_account',
+      contextQuest: 'furusato',
+      showMain: true,
+      urgentFp: false,
+      dynamicMetric: `💡 あなたの控除上限目安：約${limitYen.toLocaleString()}円（実質2,000円で約${giftValueYen.toLocaleString()}円相当の返礼品！）`,
+      altDynamicMetric: `💡 浮いた食費・日用品費（年約${netProfitYen.toLocaleString()}円分）を新NISA積立に回そう`,
+      customHeadline: `上限目安 ${limitYen.toLocaleString()}円（安全ライン ${safeLimitYen.toLocaleString()}円）の範囲内で、今年分の返礼品を忘れずに回収しよう！`
+    });
+  }
+
+  // =========================
   // 🏪 現実の武器屋（A8.net公式サービス ＋ Amazon攻略本・節約アイテム）
   // =========================
   function buildAmazonUrl(item, tag) {
@@ -1102,6 +1202,7 @@ window.RealityApp = (() => {
     const map = {
       'world-life': 'https://okanerpg.com/japan-life/',
       tax: 'https://okanerpg.com/tax/',
+      furusato: 'https://okanerpg.com/furusato/',
       mortgage: 'https://okanerpg.com/mortgage/',
       income: 'https://okanerpg.com/income/',
       fixed: 'https://okanerpg.com/fixed/',
@@ -1117,6 +1218,8 @@ window.RealityApp = (() => {
     let text = '';
     if (quest === 'tax') {
       text = `【現実直視RPG｜手取り診断】\n額面${document.getElementById('t-gross-val').textContent}なのに天引きスライムに削られて${document.getElementById('t-hp-text').textContent}（年間手取り${document.getElementById('t-net').textContent}）だった🫠\n称号：${document.getElementById('t-title').textContent}\nみんな何%残ってる？👇\n#現実直視RPG #手取りの現実`;
+    } else if (quest === 'furusato') {
+      text = `【現実直視RPG｜ふるさと納税・上限診断】\n年収${document.getElementById('fu-gross-val').textContent}の控除上限目安は ${document.getElementById('fu-limit').textContent}（返礼品 ${document.getElementById('fu-gift').textContent}／実質おトク ${document.getElementById('fu-profit').textContent}）🎁\n称号：${document.getElementById('fu-title').textContent}\nあなたの上限はいくら？👇\n#現実直視RPG #ふるさと納税`;
     } else if (quest === 'mortgage') {
       text = `【現実直視RPG｜住宅ローン耐久】\n金利+1.5%の魔王に挑んだ結果…家計耐久HP ${document.getElementById('m-hp-text').textContent}！\n称号：${document.getElementById('m-title').textContent}\n変動金利組、これ耐えられる？👇\n#現実直視RPG #住宅ローン`;
     } else if (quest === 'income') {
@@ -1278,6 +1381,20 @@ window.RealityApp = (() => {
           { label: '月間手取り目安', value: document.getElementById('t-monthly').textContent },
           { label: '社会保険料ダメージ', value: document.getElementById('t-shaho').textContent },
           { label: '所得税＋住民税ダメージ', value: document.getElementById('t-tax').textContent }
+        ]
+      });
+    } else if (quest === 'furusato') {
+      generateResultCard({
+        questName: 'ふるさと納税・上限ダンジョン',
+        title: document.getElementById('fu-title').textContent,
+        hp: snapshots.furusato?.hp ?? 75,
+        icon: '🎁',
+        shareUrl: 'https://okanerpg.com/furusato/',
+        metrics: [
+          { label: '控除上限額の目安', value: document.getElementById('fu-limit').textContent },
+          { label: '安全ライン（90%目安）', value: document.getElementById('fu-safe').textContent },
+          { label: '返礼品の価値目安（30%）', value: document.getElementById('fu-gift').textContent },
+          { label: '実質おトク額目安', value: document.getElementById('fu-profit').textContent }
         ]
       });
     } else if (quest === 'mortgage') {
@@ -1498,6 +1615,7 @@ window.RealityApp = (() => {
   function applyProfileToInputs(p = profile) {
     if (!p) return;
     clampRangeInput('t-gross', p.gross);
+    clampRangeInput('fu-gross', p.gross);
     clampRangeInput('m-income', Math.max(300, Math.round(p.gross * 1.2 / 50) * 50));
     clampRangeInput('i-age', p.age);
     clampRangeInput('i-salary', p.gross);
@@ -1511,7 +1629,7 @@ window.RealityApp = (() => {
     if (badge) {
       badge.textContent = profile.saved
         ? `${profile.pref} ／ ${profile.age}歳 ／ 年収${profile.gross}万円 ／ 資産${profile.asset}万円 ／ 子ども${profile.kids}人（全クエストに自動反映中）`
-        : '未設定（1回入力すると手取り・住宅ローン・生涯年収・老後・教育費に自動反映！）';
+        : '未設定（1回入力すると手取り・ふるさと納税・住宅ローン・生涯年収・老後・教育費に自動反映！）';
     }
     const ageEl = document.getElementById('p-age');
     const grossEl = document.getElementById('p-gross');
@@ -1538,6 +1656,7 @@ window.RealityApp = (() => {
 
   function syncAllSimulatorsSilent() {
     try { calcTax(); } catch (_) {}
+    try { calcFurusato(); } catch (_) {}
     try { calcMortgage(); } catch (_) {}
     try { calcIncome(); } catch (_) {}
     try { calcFixed(); } catch (_) {}
@@ -1747,6 +1866,7 @@ window.RealityApp = (() => {
     shareQuickGacha,
     shareQuest,
     calcTax,
+    calcFurusato,
     toggleSkill,
     calcMortgage,
     calcIncome,
