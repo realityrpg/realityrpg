@@ -640,7 +640,7 @@ window.WorldLifeGame = (() => {
       : state.dead
         ? '過労でHP0になって草…みんな自分の出身県で生き残れる？👇'
         : '令和の日本サバイバルきつすぎない？あなたの県は何モード？👇';
-    const vsUrl = `https://realityrpg.pages.dev/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}#world-life`;
+    const vsUrl = `https://okanerpg.com/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}#world-life`;
     const text = `【現実直視RPG｜日本47都道府県・人生ガチャ】\n${state.region.icon}${state.region.name}×${state.job.icon}${state.job.name}で最終資産${state.money.toLocaleString()}万円！\n結果：RANK ${res.rank}（偏差値${res.hensachi} / ${res.rareTitle}）\n${comment}\n#現実直視RPG #日本人生ガチャ`;
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(vsUrl)}`, '_blank', 'noopener,noreferrer');
   }

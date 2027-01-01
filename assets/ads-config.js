@@ -141,6 +141,6 @@ window.REALITY_ADS_CONFIG = {
     siteName: '現実直視RPG',
     operatorName: '現実直視RPG 運営事務局',
     contactEmail: '',    // 例: 'contact@example.com'
-    contactFormUrl: ''   // Googleフォーム等のURLがあれば設定
+    contactFormUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSdF7BLHEbeEM3_n72hwdx_g8uHRDB4mzcT9I2f7Gpu80Qld1A/viewform'   // Googleフォーム等のURLがあれば設定
   }
 };

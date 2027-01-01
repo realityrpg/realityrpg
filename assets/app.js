@@ -283,7 +283,7 @@ window.RealityApp = (() => {
         ? 'これ詰んでない？誰かリセマラさせてくれ…'
         : '令和のリアルすぎて笑えないんだが';
     const text = `【3秒・日本人生ガチャ】\n${g.region.icon}${g.region.name} × ${g.family.label} × ${g.job.icon}${g.job.name} を引いた！\nスタート偏差値 ${g.hensachi}「${tsukkomi}」\nあなたの出身県は何モード？👇\n#現実直視RPG #日本人生ガチャ`;
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent('https://realityrpg.pages.dev/')}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent('https://okanerpg.com/')}`, '_blank', 'noopener,noreferrer');
   }
 
   // =========================
@@ -810,7 +810,7 @@ window.RealityApp = (() => {
     } else if (quest === 'education') {
       text = `【現実直視RPG｜子育て教育費】\n教育費ドラゴンの総額は ${document.getElementById('e-total').textContent}！\n称号：${document.getElementById('e-title').textContent}\n#現実直視RPG #教育費`;
     }
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(`https://realityrpg.pages.dev/#${quest}`)}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(`https://okanerpg.com/#${quest}`)}`, '_blank', 'noopener,noreferrer');
   }
 
   function generateResultCard({ questName, title, hp, metrics }) {
@@ -872,7 +872,7 @@ window.RealityApp = (() => {
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '15px sans-serif';
-    ctx.fillText('https://realityrpg.pages.dev/  #現実直視RPG', 60, 492);
+    ctx.fillText('https://okanerpg.com/  #現実直視RPG', 60, 492);
 
     canvas.toBlob(async (blob) => {
       if (blob && navigator.canShare) {
@@ -882,7 +882,7 @@ window.RealityApp = (() => {
             await navigator.share({
               files: [file],
               title: `現実直視RPG｜${questName}`,
-              text: `${title} #現実直視RPG https://realityrpg.pages.dev/`
+              text: `${title} #現実直視RPG https://okanerpg.com/`
             });
             return;
           } catch (_) {}
