@@ -789,3 +789,86 @@ canvas.responsive-canvas {
     padding: 18px;
   }
 }
+
+/* Mobile Sticky Battle HUD (TOP 2) */
+.mobile-hud {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mobile-hud.visible {
+    display: flex;
+    position: sticky;
+    top: 58px;
+    z-index: 90;
+    background: rgba(11, 17, 33, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 2px solid var(--gold);
+    padding: 8px 14px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 8px 20px rgba(2, 6, 23, 0.6);
+  }
+}
+
+.mobile-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mobile-hud-bar-wrap {
+  flex: 1;
+  min-width: 90px;
+}
+
+.preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.preset-chip {
+  background: var(--bg-input);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.preset-chip:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* Larger thumb for touch devices */
+input[type="range"]::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  cursor: pointer;
+}
+
+/* Sound toggle button */
+.sfx-btn {
+  background: var(--bg-panel-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sfx-btn.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+

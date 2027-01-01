@@ -90,6 +90,10 @@ window.RealityApp = (() => {
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
+    const hud = document.getElementById('mobile-hud');
+    const simViews = ['tax', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
+    if (hud) hud.classList.toggle('visible', simViews.includes(viewId));
+
     if (viewId === 'world-life' && window.WorldLifeGame) window.WorldLifeGame.render();
     else if (viewId === 'tax') calcTax();
     else if (viewId === 'mortgage') calcMortgage();
@@ -98,6 +102,71 @@ window.RealityApp = (() => {
     else if (viewId === 'retirement') calcRetirement();
     else if (viewId === 'education') calcEducation();
     else if (viewId === 'shop') renderShop();
+  }
+
+  // 🔊 Web Audio API 8bit効果音（デフォルトOFF・ゼロKB）
+  let sfxEnabled = false;
+  let audioCtx = null;
+  function toggleSfx() {
+    sfxEnabled = !sfxEnabled;
+    const btn = document.getElementById('sfx-toggle-btn');
+    if (btn) {
+      btn.textContent = sfxEnabled ? '🔊 音ON' : '🔇 音OFF';
+      btn.classList.toggle('on', sfxEnabled);
+    }
+    if (sfxEnabled) playSfx('heal');
+  }
+
+  function playSfx(type = 'click') {
+    if (!sfxEnabled) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      const now = audioCtx.currentTime;
+      if (type === 'hit') {
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
+      } else if (type === 'heal') {
+        osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(659, now + 0.06);
+        osc.frequency.setValueAtTime(784, now + 0.12);
+      } else {
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.06);
+      }
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+    } catch (_) {}
+  }
+
+  function updateMobileHud(icon, hp, subText) {
+    const iconEl = document.getElementById('hud-icon');
+    const hpEl = document.getElementById('hud-hp');
+    const barEl = document.getElementById('hud-bar');
+    const subEl = document.getElementById('hud-sub');
+    if (iconEl) iconEl.textContent = icon;
+    if (hpEl) hpEl.textContent = `HP ${hp}`;
+    if (barEl) {
+      barEl.style.width = `${Math.max(0, Math.min(100, hp))}%`;
+      barEl.className = `bar-fill ${hpClass(hp)}`;
+    }
+    if (subEl) subEl.textContent = subText;
+  }
+
+  function setVal(id, val, fnName) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.value = val;
+      playSfx('click');
+      if (fnName === 'calcTax') calcTax();
+      else if (fnName === 'calcRetirement') calcRetirement();
+    }
   }
 
   function toggleMobileMenu() {
@@ -129,27 +198,31 @@ window.RealityApp = (() => {
     return list[list.length - 1];
   }
 
-  // 💰 RPGコマンド型・現実の対策アクション（PR導線）ビルダー
-  function renderActionPanel(containerId, { offerKey, customHeadline, urgentFp = false }) {
+  // 💰 スキル発動トリガー型・現実の対策アクション（初期は押し売り感ゼロで非表示、スキルONまたはHP危険時のみ展開）
+  function renderActionPanel(containerId, { offerKey, customHeadline, urgentFp = false, showMain = false }) {
     const el = document.getElementById(containerId);
     if (!el) return;
+    if (!showMain && !urgentFp) {
+      el.innerHTML = '';
+      return;
+    }
     const offers = window.REALITY_STATS.affiliateOffers;
     const mainOffer = offers[offerKey];
     const fpOffer = offers.fp_consult;
 
     let html = '';
-    if (mainOffer) {
+    if (showMain && mainOffer) {
       html += `
-        <div class="dialogue-box" style="border-color: var(--gold); margin-top: 12px;">
+        <div class="dialogue-box" style="border-color: var(--gold); margin-top: 12px; animation: fadeIn 0.25s ease;">
           <div style="font-size:0.78rem; color:var(--gold); font-weight:700; margin-bottom:4px;">⚔ 現実世界で装備を発動する（PR）</div>
           <div style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:10px;">${customHeadline || mainOffer.desc}</div>
           <a class="btn btn-primary btn-sm" style="width:100%;" href="${mainOffer.url}" target="_blank" rel="noopener noreferrer sponsored">▶ ${mainOffer.cta}</a>
         </div>
       `;
     }
-    if (urgentFp && offerKey !== 'fp_consult') {
+    if (urgentFp && (!showMain || offerKey !== 'fp_consult')) {
       html += `
-        <div class="dialogue-box" style="border-color: var(--crimson); background: rgba(248,113,113,0.08); margin-top: 10px;">
+        <div class="dialogue-box" style="border-color: var(--crimson); background: rgba(248,113,113,0.08); margin-top: 10px; animation: fadeIn 0.25s ease;">
           <div style="font-size:0.78rem; color:var(--crimson); font-weight:700; margin-bottom:4px;">🆘 緊急クエスト：HP危険水域！</div>
           <div style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:8px;">このまま放置すると家計ダメージが拡大中。ギルドの賢者（無料FP）に処方箋を作ってもらおう。</div>
           <a class="btn btn-secondary btn-sm" style="width:100%; border-color:var(--crimson);" href="${fpOffer.url}" target="_blank" rel="noopener noreferrer sponsored">🧙 ${fpOffer.cta}</a>
@@ -249,11 +322,12 @@ window.RealityApp = (() => {
     document.getElementById('t-title').textContent = takeHomePct <= 72 ? '国庫を支える納税の聖騎士（手取りに泣く）' : takeHomePct <= 78 ? '天引きスライムに削られる現役戦士' : '手取り率を死守する堅実市民';
     document.getElementById('t-dialogue').textContent = `▶ 天引きスライムの先制攻撃！あなたの額面 ${gross}万円から年間 ${totalTax}万円（月約${Math.round(totalTax * 10000 / 12).toLocaleString()}円）を容赦なく吸収した！${saved > 0 ? `（節税魔法で年約+${saved}万円を奪還中！）` : '事業主負担社保や消費税を含めると実質「五公五民」…下の節税スキルで反撃せよ！'}`;
 
+    updateMobileHud('🫠', takeHomePct, `手取り ${net}万`);
     renderActionPanel('t-action-panel', {
       offerKey: sk.has('furusato') ? 'furusato' : 'nisa_account',
-      customHeadline: sk.size > 0
-        ? `節税スキル発動中！まずは実質2,000円で返礼品を奪還できる「ふるさと納税」から現実で装備しよう。`
-        : `何もしないと年間 ${totalTax}万円が天引きされ続ける。ふるさと納税＆新NISAで手取りを防衛しよう。`
+      showMain: sk.size > 0,
+      urgentFp: takeHomePct < 70,
+      customHeadline: `節税スキル発動中！まずは実質2,000円で返礼品を奪還できる「ふるさと納税」から現実で装備しよう。`
     });
   }
 
@@ -287,6 +361,7 @@ window.RealityApp = (() => {
     if (set.has(skillId)) set.delete(skillId);
     else set.add(skillId);
     if (btnEl) btnEl.classList.toggle('active', set.has(skillId));
+    playSfx(set.has(skillId) ? 'hit' : 'click');
     markQuestCleared(quest);
 
     if (quest === 'mortgage') { triggerShake('mortgage-monster'); calcMortgage(); }
@@ -696,7 +771,12 @@ window.RealityApp = (() => {
     ctx.fillText(`⚔ 現実直視RPG ｜ ${questName}`, 60, 86);
 
     ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 30px sans-serif';
+    let fontSize = 30;
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    while (ctx.measureText(title).width > 840 && fontSize > 16) {
+      fontSize -= 2;
+      ctx.font = `bold ${fontSize}px sans-serif`;
+    }
     ctx.fillText(title, 60, 140);
 
     ctx.fillStyle = '#cbd5e1';
@@ -728,10 +808,25 @@ window.RealityApp = (() => {
     ctx.font = '15px sans-serif';
     ctx.fillText('https://realityrpg.pages.dev/  #現実直視RPG', 60, 492);
 
-    const link = document.createElement('a');
-    link.download = `realityrpg-${Date.now()}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+    canvas.toBlob(async (blob) => {
+      if (blob && navigator.canShare) {
+        const file = new File([blob], 'realityrpg-result.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: `現実直視RPG｜${questName}`,
+              text: `${title} #現実直視RPG https://realityrpg.pages.dev/`
+            });
+            return;
+          } catch (_) {}
+        }
+      }
+      const link = document.createElement('a');
+      link.download = `realityrpg-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }, 'image/png');
   }
 
   function downloadQuestCard(quest) {
@@ -845,6 +940,9 @@ window.RealityApp = (() => {
   return {
     navigate,
     toggleMobileMenu,
+    toggleSfx,
+    playSfx,
+    setVal,
     drawDailyEvent,
     rollQuickGacha,
     shareQuickGacha,

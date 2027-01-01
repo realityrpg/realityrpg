@@ -230,6 +230,21 @@ window.WorldLifeGame = (() => {
               s.mental = clamp(s.mental + 12, 0, 100);
               return { type: 'good', delta: `資産 +${gain}万 / メンタル +12`, text: '低コスト生活で心身も資産も充実！' };
             }
+          },
+          {
+            title: '🎰 仮想通貨＆レバレッジ投資に全ツッパ',
+            sub: '億り人か退場か！究極のハイリスク・ハイリターン',
+            run: () => {
+              if (Math.random() < 0.28) {
+                s.money += 2800;
+                s.mental = clamp(s.mental + 15, 0, 100);
+                return { type: 'gold', delta: '資産 +2,800万 / メンタル +15', text: '草コインが大暴騰！20代で一気に億り人ルートへ突入！' };
+              } else {
+                s.money -= 450;
+                s.mental = clamp(s.mental - 20, 0, 100);
+                return { type: 'bad', delta: '資産 -450万 / メンタル -20', text: '強制ロスカットで全損…SNSで「退場」と呟いた夜。' };
+              }
+            }
           }
         ];
 
@@ -265,6 +280,21 @@ window.WorldLifeGame = (() => {
               s.intel = clamp(s.intel + 8, 0, 100);
               s.money += Math.round(s.income * 0.22 * 8);
               return { type: 'gold', delta: `年収 ${s.income}万 / INT +8`, text: '本業＋副業の二刀流が完成！' };
+            }
+          },
+          {
+            title: '💍 マッチングアプリでハイスペ婚を狙う',
+            sub: '成功で世帯資産ブースト / 失敗で婚活疲れ',
+            run: () => {
+              if (Math.random() < 0.45) {
+                s.money += 1200;
+                s.mental = clamp(s.mental + 16, 0, 100);
+                return { type: 'gold', delta: '資産 +1,200万 / メンタル +16', text: '奇跡のハイスペ婚成立！最強のパワーカップル誕生！' };
+              } else {
+                s.money -= 150;
+                s.mental = clamp(s.mental - 14, 0, 100);
+                return { type: 'bad', delta: '資産 -150万 / メンタル -14', text: 'デート代と課金だけが消えた…婚活疲れでHPと心が削られた。' };
+              }
             }
           }
         ];
