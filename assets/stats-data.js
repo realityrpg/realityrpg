@@ -91,79 +91,71 @@ window.REALITY_STATS = (() => {
     { id: 'ai_boom', name: 'AI・DXバブル時代', icon: '🤖', desc: 'IT・スキル投資のリターンが爆増。変化に適応した者が勝つ！' }
   ];
 
-  // 💰 収益化・現実の武器屋（ads-config.js でASP URLを設定すると自動でPR表記＆sponsored有効化）
+  // 💰 収益化・現実の武器屋（ASPアフィリエイトリンクはここのurlを差し替えるだけで全クエストに反映！）
   const affiliateOffers = {
     mortgage_refinance: {
       id: 'mortgage_refinance',
       category: '住宅ローン',
-      serviceName: 'モゲチェック',
-      badge: '所要3分・完全無料',
       equipName: '🔄 住宅ローン借り換えの秘宝',
-      cta: 'モゲチェックで借り換えメリット額を無料診断する',
+      cta: '3分で借り換えメリット額を無料診断する（PR）',
       desc: '主要銀行の最新金利を一括比較。金利+1.0%時代の最強の防御装備。',
-      benefits: ['全国主要銀行の金利を一括比較', 'スマホで3分・無料シミュレーション', '借り換えで減らせる総返済額が即わかる'],
-      url: 'https://mogecheck.jp/',
-      isAffiliate: false
+      url: 'https://mogecheck.jp/' // ← A8.net等のASPリンクに差し替えてください
     },
     fp_consult: {
       id: 'fp_consult',
       category: '無料FP相談・保険見直し',
-      serviceName: 'マネードクター',
-      badge: '何度でも相談無料',
       equipName: '🧙 ギルドの賢者（無料FP相談）',
-      cta: 'お金のプロに無料で家計・老後プランを相談する',
+      cta: 'お金のプロに無料で家計・老後プランを相談する（PR）',
       desc: '保険料ゴーレム・老後破綻・教育費の悩みをプロが無料で処方箋化。',
-      benefits: ['何度相談しても完全無料', '保険・老後・教育費をまとめて診断', 'オンライン・対面どちらも対応'],
-      url: 'https://fp-moneydoctor.com/',
-      isAffiliate: false
+      url: 'https://fp-moneydoctor.com/' // ← ASPリンクに差し替え
     },
     nisa_account: {
       id: 'nisa_account',
       category: '新NISA・ネット証券',
-      serviceName: 'SBI証券',
-      badge: '口座開設無料',
       equipName: '📈 新NISA・複利の聖剣',
-      cta: 'SBI証券で新NISAの詳細・口座開設を見る',
+      cta: '手数料最安クラスのネット証券で新NISAを始める（PR）',
       desc: 'インフレ魔王に対抗する必須装備。月1万円から全世界株へ非課税投資。',
-      benefits: ['売買手数料・口座管理料が無料', '月100円から全世界株・S&P500に積立可能', 'ネット証券トップクラスの取扱銘柄数'],
-      url: 'https://www.sbisec.co.jp/',
-      isAffiliate: false
+      url: 'https://www.sbisec.co.jp/' // ← ASPリンクに差し替え
     },
     career_change: {
       id: 'career_change',
-      category: '転職・年収アップ',
-      serviceName: 'ビズリーチ',
-      badge: '無料登録',
-      equipName: '🚀 年収ブーストの翼（転職・市場価値）',
-      cta: 'ビズリーチで自分の市場価値・スカウトを見る',
+      category: '転職・年収査定',
+      equipName: '🚀 年収ブーストの翼（無料年収査定）',
+      cta: '今の自分の「適正年収」を3分で無料査定する（PR）',
       desc: '同じ労働時間でも業界を変えるだけで年収+80万円狙える最強の攻撃コマンド。',
-      benefits: ['企業やヘッドハンターから直接スカウト', '自分の適正年収レンジを把握できる', '今すぐ転職しなくても情報収集OK'],
-      url: 'https://www.bizreach.jp/',
-      isAffiliate: false
+      url: 'https://www.bizreach.jp/' // ← ASPリンクに差し替え
     },
     cheap_sim: {
       id: 'cheap_sim',
       category: '格安SIM・通信費',
-      serviceName: '楽天モバイル',
-      badge: '固定費カット定番',
       equipName: '📱 格安SIMの衣（固定費-5,000円/月）',
-      cta: '楽天モバイルの料金プランを見る',
-      desc: '10年間で60万円のダメージを低リスクでカットする最速の固定費討伐装備。',
-      benefits: ['使った分だけのシンプルな段階制プラン', '契約事務手数料・解約金ゼロ', '大手キャリアから乗り換えで月数千円カット'],
-      url: 'https://network.mobile.rakuten.co.jp/',
-      isAffiliate: false
+      cta: 'スマホ代を今すぐ半額以下にするプランを見る（PR）',
+      desc: '10年間で60万円のダメージをノーリスクでカットする最速の固定費討伐装備。',
+      url: 'https://network.mobile.rakuten.co.jp/' // ← ASPリンクに差し替え
     },
     furusato: {
       id: 'furusato',
       category: 'ふるさと納税・節税',
-      serviceName: '楽天ふるさと納税',
-      badge: '実質2,000円',
       equipName: '🎁 ふるさと納税の錬金術',
-      cta: '楽天ふるさと納税で控除上限・返礼品を見る',
+      cta: '実質2,000円でお米・日用品を召喚する（PR）',
       desc: '住民税スライムから合法的に生活費を取り戻す、会社員必須の節税魔法。',
-      benefits: ['実質2,000円負担でお米・日用品を確保', 'ワンストップ特例で確定申告不要（5自治体まで）', '自分の控除上限額をかんたん試算'],
-      url: 'https://event.rakuten.co.jp/furusato/',
-      isAffiliate: false
+      url: 'https://event.rakuten.co.jp/furusato/' // ← ASPリンクに差し替え
+    },
+    credit_card: {
+      id: 'credit_card',
+      category: 'クレジットカード',
+      equipName: '💳 ポイント錬金カード（エポスカード）',
+      cta: '年会費永年無料のエポスカードを申し込む（PR）',
+      desc: '固定費をカード払いに集約してポイント還元。家計防衛の基本装備。',
+      url: 'https://px.a8.net/svt/ejp?a8mat=4GT7ZV+BET4YI+38L8+BXQOH'
+    },
+    doda_challenge: {
+      id: 'doda_challenge',
+      category: '転職支援（障害者雇用）',
+      equipName: '🌱 dodaチャレンジ（障害者専門転職）',
+      cta: '障害者雇用の専門エージェントに無料相談する（PR）',
+      desc: '障害者雇用に特化した転職支援。自分に合った働き方を見つける装備。',
+      url: 'https://px.a8.net/svt/ejp?a8mat=4GT7ZV+CI3QVU+47GS+60WN6'
     }
   };
 
@@ -182,7 +174,7 @@ window.REALITY_STATS = (() => {
     { category: '所得・賃金', title: '日本の平均給与は478万円（正社員545万円）', source: '国税庁「令和6年分 民間給与実態統計調査」', summary: '給与所得者の平均は478万円。中央値は約400〜420万円付近に分布している。' },
     { category: '地域格差・賃金', title: '47都道府県別の平均賃金は東京と地方で約1.5倍の差', source: '厚生労働省「賃金構造基本統計調査」', summary: '東京都の賃金は全国トップだが家賃・住宅費も圧倒的に高い。実質購買力（年収÷物価）では愛知・福井・富山などが上位に入る。' },
     { category: '税金・社会保険', title: '国民負担率（税金＋社会保険料）は約45%水準', source: '財務省「国民負担率の推移」', summary: '給与天引き（約22%）に加え、事業主負担の社保や消費税を含めると実質「五公五民」に近い負担となる。' },
-    { category: '家計・固定費', title: '二人以上世帯の消費支出は月300,243円・通信費11,780円', source: '総務省統計局「家計調査（2024年）」', summary: '固定費の見直しは家計負担を抑えて手取りを増やす最強の防衛術。' },
+    { category: '家計・固定費', title: '二人以上世帯の消費支出は月300,243円・通信費11,780円', source: '総務省統計局「家計調査（2024年）」', summary: '固定費の見直しはノーリスクで手取りを増やす最強の防衛術。' },
     { category: '住宅ローン', title: '土地付注文住宅の借入平均は4,251万円・年収倍率7.5倍', source: '住宅金融支援機構「2024年度 フラット35利用者調査」', summary: '変動金利が+1.0%〜+1.5%上昇すると総返済額は580万〜900万円増加する。' },
     { category: '教育・老後', title: '教育費は800万〜2,300万円、老後赤字は月34,058円', source: '文部科学省「子供の学習費調査」／総務省「家計調査」', summary: '人生の三大支出（住宅・教育・老後）を早めに可視化することが攻略のカギ。' }
   ];

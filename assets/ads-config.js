@@ -16,20 +16,14 @@ window.REALITY_ADS_CONFIG = {
   // -----------------------------------------------------------------------
   a8Offers: {
     mortgage_refinance: {
-      // 推奨案件例：モゲチェック（住宅ローン借り換え診断）など ※url設定で自動的にPR表記＆sponsored有効化
+      // 推奨案件例：モゲチェック（住宅ローン借り換え診断）など
       url: '',       // 例: 'https://px.a8.net/svt/ejp?a8mat=XXXXXXXX'
       impPixel: ''   // 例: 'https://www10.a8.net/0.gif?a8mat=XXXXXXXX'
     },
     fp_consult: {
-      // バリューコマース みんなの生命保険アドバイザー（提携完了）
+      // バリューコマース みんなの生命保険アドバイザー（提携完了 2027-01-01）。A8マネードクターは審査中
       url: 'https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=3796464&pid=892796149',
-      impPixel: 'https://ad.jp.ap.valuecommerce.com/servlet/gifbanner?sid=3796464&pid=892796149',
-      serviceName: 'みんなの生命保険アドバイザー',
-      badge: '何度でも相談無料',
-      equipName: '🧙 ギルドの賢者（無料FP・保険見直し相談）',
-      cta: 'みんなの生命保険アドバイザーで無料相談する',
-      desc: '保険料の見直し・老後資金・教育費の悩みをプロのFPに無料で相談。無理な勧誘を防ぐストップコール制度あり。',
-      benefits: ['何度相談しても完全無料', 'オンライン・対面どちらもOK', 'しつこい勧誘を防ぐ安心制度あり']
+      impPixel: 'https://ad.jp.ap.valuecommerce.com/servlet/gifbanner?sid=3796464&pid=892796149'
     },
     nisa_account: {
       // 推奨案件例：SBI証券、松井証券、マネックス証券、DMM株 など
@@ -37,31 +31,29 @@ window.REALITY_ADS_CONFIG = {
       impPixel: ''
     },
     career_change: {
-      // バリューコマース ユメキャリ転職エージェント（提携完了）。※ミイダス等へ差し替え時は文言も変更してください
+      // バリューコマース ユメキャリ転職エージェント（提携完了 2027-01-01）。A8ミイダスは審査中
       url: 'https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=3796464&pid=892796151',
-      impPixel: 'https://ad.jp.ap.valuecommerce.com/servlet/gifbanner?sid=3796464&pid=892796151',
-      serviceName: 'ユメキャリ転職エージェント',
-      badge: '20代・未経験歓迎',
-      equipName: '🚀 キャリアアップの翼（無料転職相談）',
-      cta: 'ユメキャリ転職エージェントで無料相談する',
-      desc: 'インフレに負けない収入アップを狙うなら環境を変えるのが最短ルート。20代・未経験からの正社員・年収アップを専任アドバイザーが無料サポート。',
-      benefits: ['完全無料でキャリア相談・求人紹介', '20代・未経験からの年収アップに強い', '履歴書・面接対策までマンツーマン支援']
+      impPixel: 'https://ad.jp.ap.valuecommerce.com/servlet/gifbanner?sid=3796464&pid=892796151'
     },
     cheap_sim: {
-      // A8.net 即モバ（提携完了）。※楽天モバイル・LINEMO・IIJmio等の王道格安SIM承認後に差し替え推奨
+      // A8.net 即モバ（提携完了 2027-01-01）。楽天モバイルは審査中
       url: 'https://px.a8.net/svt/ejp?a8mat=4GT7ZQ+7JHPEI+5XO8+5ZMCI',
-      impPixel: 'https://www10.a8.net/0.gif?a8mat=4GT7ZQ+7JHPEI+5XO8+5ZMCI',
-      serviceName: '即モバ（格安スマホ契約）',
-      badge: '審査不安でもOK',
-      equipName: '📱 格安スマホの衣（通信見直し）',
-      cta: '即モバの料金プラン・詳細を見る',
-      desc: '大手キャリアの契約や審査に不安がある方でも申し込みやすい格安SIMサービス。通信費の見直しやサブ回線の確保に。',
-      benefits: ['最短即日発送でスピード開通', 'クレカなし・口座振替にも対応', 'まずは月額プランと条件を公式で確認']
+      impPixel: 'https://www10.a8.net/0.gif?a8mat=4GT7ZQ+7JHPEI+5XO8+5ZMCI'
     },
     furusato: {
       // 推奨案件例：ふるなび、さとふる、ふるさとチョイス など
       url: '',
       impPixel: ''
+    },
+    credit_card: {
+      // A8.net エポスカード（提携完了 2027-01-01、発行2,600円）
+      url: 'https://px.a8.net/svt/ejp?a8mat=4GT7ZV+BET4YI+38L8+BXQOH',
+      impPixel: 'https://www10.a8.net/0.gif?a8mat=4GT7ZV+BET4YI+38L8+BXQOH'
+    },
+    doda_challenge: {
+      // A8.net dodaチャレンジ（提携完了 2027-01-01、面談6,000円）
+      url: 'https://px.a8.net/svt/ejp?a8mat=4GT7ZV+CI3QVU+47GS+60WN6',
+      impPixel: 'https://www10.a8.net/0.gif?a8mat=4GT7ZV+CI3QVU+47GS+60WN6'
     }
   },
 
@@ -150,17 +142,6 @@ window.REALITY_ADS_CONFIG = {
         customUrl: ''
       }
     ]
-  },
-
-  // -----------------------------------------------------------------------
-  // 📊 アクセス解析・行動計測設定（GA4 / Microsoft Clarity）
-  // ※ ga4MeasurementId に 'G-XXXXXXXXXX' を入力するだけで、
-  //   PV・ガチャ・診断完了・シェア・アフィリエイトクリック(案件別)を自動計測します。
-  // -----------------------------------------------------------------------
-  analytics: {
-    ga4MeasurementId: '',   // 例: 'G-XXXXXXXXXX'
-    clarityProjectId: '',   // 任意: Microsoft Clarity のプロジェクトID
-    debugLog: false
   },
 
   // -----------------------------------------------------------------------
