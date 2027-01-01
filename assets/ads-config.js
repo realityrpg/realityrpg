@@ -53,7 +53,7 @@ window.REALITY_ADS_CONFIG = {
   //   clientId を入力すると自動でAdSenseスクリプトが読み込まれます。
   // -----------------------------------------------------------------------
   adsense: {
-    clientId: '', // 例: 'ca-pub-1234567890123456'
+    clientId: 'ca-pub-5606649479155485', // 例: 'ca-pub-1234567890123456'
     slots: {
       homeBottom: '',   // ホーム画面・クエスト一覧の下
       shopBottom: '',   // 武器屋の下
