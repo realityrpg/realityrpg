@@ -212,6 +212,10 @@ window.WorldLifeGame = (() => {
     if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
       window.RealityApp.trackEvent('life_game_start', { pref: daily.region.name, daily: true, date: daily.date });
     }
+    if (navigateToGame && !document.getElementById('view-world-life')) {
+      window.location.href = `/japan-life/?daily=${encodeURIComponent(daily.date)}&autostart=daily`;
+      return;
+    }
     initGame(daily.region, daily.family, daily.job, !navigateToGame, {
       eraOverride: daily.era,
       dailyDate: daily.date,
@@ -229,6 +233,11 @@ window.WorldLifeGame = (() => {
     const job = window.REALITY_STATS.jobs.find(j => j.id === jobId) || window.REALITY_STATS.jobs[0];
     if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
       window.RealityApp.trackEvent('life_game_start', { pref: region.name, preset: true, from: 'quick_gacha' });
+    }
+    if (!document.getElementById('view-world-life')) {
+      const qs = new URLSearchParams({ pref: region.name, family: family.id, job: job.id, autostart: 'preset' });
+      window.location.href = `/japan-life/?${qs.toString()}`;
+      return;
     }
     initGame(region, family, job, false);
     window.RealityApp.navigate('world-life');

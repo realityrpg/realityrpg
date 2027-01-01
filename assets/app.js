@@ -241,10 +241,21 @@ window.RealityApp = (() => {
     return 'home';
   }
 
-  // 正規パス＆ハッシュ両対応ルーティング（/tax/#mortgage のようなURL混在を解消）
+  // 正規パス＆ハッシュ両対応ルーティング（MPAページ間遷移＋同一ページ内高速切替ハイブリッド）
   function navigate(viewId, pushUrl = true) {
     const target = document.getElementById(`view-${viewId}`);
-    if (!target) viewId = 'home';
+    if (!target) {
+      if (pushUrl) {
+        const targetUrl = VIEW_URL_MAP[viewId] || `/#${viewId}`;
+        const currentFull = location.pathname + location.hash;
+        if (currentFull !== targetUrl) {
+          window.location.href = targetUrl;
+          return;
+        }
+      }
+      const firstSection = document.querySelector('.view-section');
+      viewId = firstSection ? firstSection.id.replace(/^view-/, '') : 'home';
+    }
 
     document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
     const activeEl = document.getElementById(`view-${viewId}`);
@@ -372,15 +383,41 @@ window.RealityApp = (() => {
     }
   }
 
+  // 令和7〜8年分税制改正対応：給与所得控除（最低保障65万円・190万円以下一律65万円）
+  function calcSalaryDeduction(gross) {
+    if (gross <= 190) return 65;
+    if (gross <= 360) return gross * 0.3 + 8;
+    if (gross <= 660) return gross * 0.2 + 44;
+    if (gross <= 850) return gross * 0.1 + 110;
+    return 195;
+  }
+
+  // 令和7〜8年分税制改正対応：所得税の基礎控除（合計所得に応じた58万〜95万円の段階控除）
+  function calcIncomeBasicDeduction(totalIncome) {
+    if (totalIncome <= 132) return 95;
+    if (totalIncome <= 336) return 88;
+    if (totalIncome <= 489) return 68;
+    if (totalIncome <= 655) return 63;
+    if (totalIncome <= 2350) return 58;
+    if (totalIncome <= 2400) return 48;
+    if (totalIncome <= 2450) return 32;
+    if (totalIncome <= 2500) return 16;
+    return 0;
+  }
+
+  function calcResidentBasicDeduction(totalIncome) {
+    if (totalIncome <= 2400) return 43;
+    if (totalIncome <= 2450) return 29;
+    if (totalIncome <= 2500) return 15;
+    return 0;
+  }
+
   function computeFurusatoLimit({ gross, familyType = 'single', idecoMonthly = 0, otherDed = 0 }) {
-    const salaryDed = gross <= 162.5 ? 55
-      : gross <= 180 ? gross * 0.4 - 10
-      : gross <= 360 ? gross * 0.3 + 8
-      : gross <= 660 ? gross * 0.2 + 44
-      : gross <= 850 ? gross * 0.1 + 110
-      : 195;
+    const salaryDed = calcSalaryDeduction(gross);
     const totalIncome = Math.max(0, gross - salaryDed);
     const shaho = Math.min(180, gross * 0.148);
+    const basicInc = calcIncomeBasicDeduction(totalIncome);
+    const basicRes = calcResidentBasicDeduction(totalIncome);
 
     // 配偶者控除の所得制限（合計所得900万超で逓減、1,000万超で0）
     let spouseInc = 38, spouseRes = 33;
@@ -389,13 +426,13 @@ window.RealityApp = (() => {
     else if (totalIncome > 900) { spouseInc = 26; spouseRes = 22; }
 
     const familyDedMap = {
-      single: { inc: 48, res: 43, label: '独身・共働き' },
-      spouse: { inc: 48 + spouseInc, res: 43 + spouseRes, label: '夫婦（配偶者控除あり）' },
-      hs1: { inc: 48 + 38, res: 43 + 33, label: '共働き＋高校生1人' },
-      uni1: { inc: 48 + 63, res: 43 + 45, label: '共働き＋大学生1人' },
-      spouse_hs1: { inc: 48 + spouseInc + 38, res: 43 + spouseRes + 33, label: '夫婦＋高校生1人' },
-      spouse_uni1: { inc: 48 + spouseInc + 63, res: 43 + spouseRes + 45, label: '夫婦＋大学生1人' },
-      spouse_hs1_uni1: { inc: 48 + spouseInc + 101, res: 43 + spouseRes + 78, label: '夫婦＋高校生1人＋大学生1人' }
+      single: { inc: basicInc, res: basicRes, label: '独身・共働き' },
+      spouse: { inc: basicInc + spouseInc, res: basicRes + spouseRes, label: '夫婦（配偶者控除あり）' },
+      hs1: { inc: basicInc + 38, res: basicRes + 33, label: '共働き＋高校生1人' },
+      uni1: { inc: basicInc + 63, res: basicRes + 45, label: '共働き＋大学生1人' },
+      spouse_hs1: { inc: basicInc + spouseInc + 38, res: basicRes + spouseRes + 33, label: '夫婦＋高校生1人' },
+      spouse_uni1: { inc: basicInc + spouseInc + 63, res: basicRes + spouseRes + 45, label: '夫婦＋大学生1人' },
+      spouse_hs1_uni1: { inc: basicInc + spouseInc + 101, res: basicRes + spouseRes + 78, label: '夫婦＋高校生1人＋大学生1人' }
     };
     const fDed = familyDedMap[familyType] || familyDedMap.single;
     const idecoYearMan = (idecoMonthly * 12) / 10000;
@@ -533,7 +570,7 @@ window.RealityApp = (() => {
     const resolvedAltKey = altOfferKey || (urgentFp && offerKey !== 'fp_consult' ? 'fp_consult' : ALT_OFFER_MAP[offerKey]);
     let altOffer = resolvedAltKey && resolvedAltKey !== offerKey ? offers[resolvedAltKey] : null;
     if (altOffer && !isOfferLive(altOffer)) {
-      const candidates = ['cheap_sim', 'credit_card', 'doda_challenge'].map(k => offers[k]).filter(o => o && isOfferLive(o) && (!mainOffer || o.id !== mainOffer.id));
+      const candidates = ['cheap_sim', 'credit_card', 'furusato'].map(k => offers[k]).filter(o => o && isOfferLive(o) && (!mainOffer || o.id !== mainOffer.id));
       altOffer = candidates[0] || null;
     }
     if (altOffer && mainOffer && altOffer.id === mainOffer.id) altOffer = null;
@@ -675,13 +712,18 @@ window.RealityApp = (() => {
   // 💸 手取りの現実（天引きスライム診断）
   // =========================
   function calcTax(silent = false) {
-    const gross = Number(document.getElementById('t-gross').value);
+    const grossEl = document.getElementById('t-gross');
+    if (!grossEl) return;
+    const gross = Number(grossEl.value);
     document.getElementById('t-gross-val').textContent = `${gross.toLocaleString()}万円`;
 
     const shaho = Math.min(180, Math.round(gross * 0.148));
-    const salaryDed = gross <= 162.5 ? 55 : gross <= 360 ? gross * 0.3 + 8 : gross <= 660 ? gross * 0.2 + 44 : gross <= 850 ? gross * 0.1 + 110 : 195;
-    const taxable = Math.max(0, gross - shaho - salaryDed - 48);
-    const taxableRes = Math.max(0, gross - shaho - salaryDed - 43);
+    const salaryDed = calcSalaryDeduction(gross);
+    const totalIncome = Math.max(0, gross - salaryDed);
+    const basicInc = calcIncomeBasicDeduction(totalIncome);
+    const basicRes = calcResidentBasicDeduction(totalIncome);
+    const taxable = Math.max(0, gross - shaho - salaryDed - basicInc);
+    const taxableRes = Math.max(0, gross - shaho - salaryDed - basicRes);
     const calcIncomeTaxRaw = (t) => {
       if (t <= 0) return 0;
       let val = 0;
@@ -808,7 +850,9 @@ window.RealityApp = (() => {
   // 1. 住宅ローン耐久クエスト
   // =========================
   function calcMortgage() {
-    let loan = Number(document.getElementById('m-loan').value);
+    const loanEl = document.getElementById('m-loan');
+    if (!loanEl) return;
+    let loan = Number(loanEl.value);
     const years = Number(document.getElementById('m-years').value);
     let rate = Number(document.getElementById('m-rate').value);
     const income = Number(document.getElementById('m-income').value);
@@ -873,7 +917,9 @@ window.RealityApp = (() => {
   // 2. 生涯年収インフレクエスト
   // =========================
   function calcIncome() {
-    const age = Number(document.getElementById('i-age').value);
+    const ageEl = document.getElementById('i-age');
+    if (!ageEl) return;
+    const age = Number(ageEl.value);
     let salary = Number(document.getElementById('i-salary').value);
     const infl = Number(document.getElementById('i-infl').value) / 100;
     let invest = Number(document.getElementById('i-invest').value);
@@ -950,7 +996,9 @@ window.RealityApp = (() => {
   // 3. 固定費討伐クエスト
   // =========================
   function calcFixed() {
-    let mobile = Number(document.getElementById('f-mobile').value);
+    const mobileEl = document.getElementById('f-mobile');
+    if (!mobileEl) return;
+    let mobile = Number(mobileEl.value);
     let wifi = Number(document.getElementById('f-wifi').value);
     let sub = Number(document.getElementById('f-sub').value);
     let ins = Number(document.getElementById('f-ins').value);
@@ -1029,7 +1077,9 @@ window.RealityApp = (() => {
   // 4. 老後資金ダンジョン（高DPI Canvas対応）
   // =========================
   function calcRetirement(silent = false) {
-    const age = Number(document.getElementById('r-age').value);
+    const ageEl = document.getElementById('r-age');
+    if (!ageEl) return;
+    const age = Number(ageEl.value);
     const asset = Number(document.getElementById('r-asset').value);
     const monthly = Number(document.getElementById('r-monthly').value);
     const yieldPct = Number(document.getElementById('r-yield').value) / 100;
@@ -1152,7 +1202,9 @@ window.RealityApp = (() => {
   // 5. 子育て・教育費クエスト
   // =========================
   function calcEducation(silent = false) {
-    const kids = Number(document.getElementById('e-kids').value);
+    const kidsEl = document.getElementById('e-kids');
+    if (!kidsEl) return;
+    const kids = Number(kidsEl.value);
     const k = document.getElementById('e-kinder').value === 'private' ? 165 : 53;
     const elem = document.getElementById('e-elem').value === 'private' ? 999 : 211;
     const mid = document.getElementById('e-mid').value === 'private' ? 431 : 161;
@@ -1271,6 +1323,10 @@ window.RealityApp = (() => {
 
   function jumpToTaxFromFurusato() {
     const gross = Number(document.getElementById('fu-gross')?.value || 500);
+    if (!document.getElementById('view-tax')) {
+      window.location.href = `/tax/?gross=${encodeURIComponent(gross)}`;
+      return;
+    }
     clampRangeInput('t-gross', gross);
     navigate('tax');
   }
@@ -1288,7 +1344,7 @@ window.RealityApp = (() => {
   function renderShop() {
     const grid = document.getElementById('shop-grid');
     if (grid) {
-      const order = ['cheap_sim', 'furusato', 'credit_card', 'doda_challenge', 'fp_consult', 'career_change', 'mortgage_refinance', 'nisa_account'];
+      const order = ['mortgage_refinance', 'fp_consult', 'nisa_account', 'furusato', 'cheap_sim', 'credit_card', 'career_change', 'doda_challenge'];
       const offers = Object.values(window.REALITY_STATS.affiliateOffers)
         .sort((a, b) => {
           const ia = order.indexOf(a.id);
@@ -1916,7 +1972,17 @@ window.RealityApp = (() => {
 
   function applyPresetFromBody() {
     const ds = (document.body && document.body.dataset) || {};
-    if (ds.presetGross) {
+    const params = new URLSearchParams(location.search || '');
+    const qGross = Number(params.get('gross'));
+    const qPref = params.get('pref') || '';
+    const qFamily = params.get('family') || '';
+    const qJob = params.get('job') || '';
+    const qAutostart = params.get('autostart') || '';
+    const qDaily = params.get('daily') || '';
+
+    if (Number.isFinite(qGross) && qGross > 0) {
+      clampRangeInput('t-gross', qGross);
+    } else if (ds.presetGross) {
       clampRangeInput('t-gross', Number(ds.presetGross));
     }
     if (ds.presetFurusatoGross) {
@@ -1925,10 +1991,20 @@ window.RealityApp = (() => {
     if (ds.presetMortgageLoan) {
       clampRangeInput('m-loan', Number(ds.presetMortgageLoan));
     }
-    if (ds.presetPref && window.WorldLifeGame && typeof window.WorldLifeGame.setDefaultPref === 'function') {
-      window.WorldLifeGame.setDefaultPref(ds.presetPref);
-    } else if (profile.saved && profile.pref && window.WorldLifeGame && typeof window.WorldLifeGame.setDefaultPref === 'function') {
-      window.WorldLifeGame.setDefaultPref(profile.pref);
+    if (window.WorldLifeGame) {
+      const targetPref = qPref || ds.presetPref || (profile.saved ? profile.pref : '');
+      if (targetPref && typeof window.WorldLifeGame.setDefaultPref === 'function') {
+        window.WorldLifeGame.setDefaultPref(targetPref);
+      }
+      if (document.getElementById('view-world-life')) {
+        if (qAutostart === 'daily' && typeof window.WorldLifeGame.startDaily === 'function') {
+          window.WorldLifeGame.startDaily(qDaily || null, false);
+        } else if (qAutostart === 'preset' && qPref && qFamily && qJob && typeof window.WorldLifeGame.startWithPreset === 'function') {
+          window.WorldLifeGame.startWithPreset(qPref, qFamily, qJob);
+        } else if (qAutostart === 'pref' && qPref && typeof window.WorldLifeGame.start === 'function') {
+          window.WorldLifeGame.start(qPref);
+        }
+      }
     }
   }
 
@@ -2151,6 +2227,10 @@ window.RealityApp = (() => {
   }
 
   function playPrefFromRanking(prefName) {
+    if (!document.getElementById('view-world-life')) {
+      window.location.href = `/japan-life/?pref=${encodeURIComponent(prefName)}&autostart=pref`;
+      return;
+    }
     if (window.WorldLifeGame) {
       window.WorldLifeGame.start(prefName);
       navigate('world-life');

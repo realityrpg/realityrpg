@@ -1128,26 +1128,32 @@ a.rpg-card-interactive {
 .page-seo-card {
   margin-top: 28px;
   padding: 22px;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
 .page-seo-card h2 {
-  font-family: var(--font-pixel);
-  font-size: 1.1rem;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 1.08rem;
+  letter-spacing: 0.01em;
   color: var(--gold);
   margin: 0 0 12px;
 }
 
 .page-seo-card h3 {
+  font-family: var(--font-sans);
+  font-weight: 700;
   font-size: 0.96rem;
   color: var(--cyan);
-  margin: 14px 0 6px;
+  margin: 16px 0 6px;
 }
 
 .page-seo-card p,
 .page-seo-card li {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   color: var(--text-secondary);
-  line-height: 1.7;
+  line-height: 1.78;
 }
 
 .page-seo-card a {

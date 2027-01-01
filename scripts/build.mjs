@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SITE_URL = 'https://okanerpg.com';
-const ASSET_VERSION = '15';
+const ASSET_VERSION = '16';
 const LASTMOD = new Date().toISOString().slice(0, 10);
 
 const template = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8');
@@ -67,11 +67,41 @@ function escHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function calcSalaryDeductionStatic(gross) {
+  if (gross <= 190) return 65;
+  if (gross <= 360) return gross * 0.3 + 8;
+  if (gross <= 660) return gross * 0.2 + 44;
+  if (gross <= 850) return gross * 0.1 + 110;
+  return 195;
+}
+
+function calcIncomeBasicDeductionStatic(totalIncome) {
+  if (totalIncome <= 132) return 95;
+  if (totalIncome <= 336) return 88;
+  if (totalIncome <= 489) return 68;
+  if (totalIncome <= 655) return 63;
+  if (totalIncome <= 2350) return 58;
+  if (totalIncome <= 2400) return 48;
+  if (totalIncome <= 2450) return 32;
+  if (totalIncome <= 2500) return 16;
+  return 0;
+}
+
+function calcResidentBasicDeductionStatic(totalIncome) {
+  if (totalIncome <= 2400) return 43;
+  if (totalIncome <= 2450) return 29;
+  if (totalIncome <= 2500) return 15;
+  return 0;
+}
+
 function calcTaxStatic(gross) {
   const shaho = Math.min(180, Math.round(gross * 0.148));
-  const salaryDed = gross <= 162.5 ? 55 : gross <= 360 ? gross * 0.3 + 8 : gross <= 660 ? gross * 0.2 + 44 : gross <= 850 ? gross * 0.1 + 110 : 195;
-  const taxable = Math.max(0, gross - shaho - salaryDed - 48);
-  const taxableRes = Math.max(0, gross - shaho - salaryDed - 43);
+  const salaryDed = calcSalaryDeductionStatic(gross);
+  const totalIncome = Math.max(0, gross - salaryDed);
+  const basicInc = calcIncomeBasicDeductionStatic(totalIncome);
+  const basicRes = calcResidentBasicDeductionStatic(totalIncome);
+  const taxable = Math.max(0, gross - shaho - salaryDed - basicInc);
+  const taxableRes = Math.max(0, gross - shaho - salaryDed - basicRes);
   const calcIncomeTaxRaw = (t) => {
     if (t <= 0) return 0;
     let val = 0;
@@ -154,6 +184,28 @@ function renderPage({
     html = html.replace(`{{HERO_${v}}}`, heroByView[v] ? `      ${heroByView[v]}` : '');
     html = html.replace(`{{SEO_${v}}}`, seoByView[v] ? `      ${seoByView[v]}` : '');
   }
+
+  // 真のMPA化：当該ページに必要なビューのみ残し、他ビューの重複DOMを除去（重複コンテンツ回避＆軽量化）
+  const keepViews = initialView === 'home'
+    ? new Set(['home', 'report', 'shop', 'codex'])
+    : new Set([initialView]);
+
+  html = html.replace(
+    /\n?\s*<!-- =+[^>]*=+ -->\s*\n\s*<section id="view-([a-z0-9-]+)"[\s\S]*?<\/section>/g,
+    (match, viewId) => (keepViews.has(viewId) ? match : '')
+  );
+
+  // トップページ固有の全シミュレーター解説ブロックはサブページから除外
+  if (initialView !== 'home') {
+    html = html.replace(/\n?\s*<section class="static-guide"[\s\S]*?<\/section>/g, '');
+  }
+
+  // 初期表示時のナビゲーション active クラスをページに合わせて正しく設定
+  html = html.replace(/class="nav-btn active"/g, 'class="nav-btn"');
+  html = html.replace(
+    new RegExp(`class="nav-btn"( data-view="${initialView}")`),
+    'class="nav-btn active"$1'
+  );
 
   const fullPath = path.join(ROOT, outPath);
   fs.mkdirSync(path.dirname(fullPath), { recursive: true });
