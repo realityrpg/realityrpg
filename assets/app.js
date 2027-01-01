@@ -102,6 +102,8 @@ window.RealityApp = (() => {
     else if (viewId === 'retirement') calcRetirement();
     else if (viewId === 'education') calcEducation();
     else if (viewId === 'shop') renderShop();
+
+    renderAdSenseSlots(activeEl);
   }
 
   // 🔊 Web Audio API 8bit効果音（デフォルトOFF・ゼロKB）
@@ -209,23 +211,28 @@ window.RealityApp = (() => {
     const offers = window.REALITY_STATS.affiliateOffers;
     const mainOffer = offers[offerKey];
     const fpOffer = offers.fp_consult;
+    const pixelHtml = (o) => (o && o.impPixel)
+      ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${o.impPixel}" alt="" loading="lazy">`
+      : '';
 
     let html = '';
     if (showMain && mainOffer) {
       html += `
-        <div class="dialogue-box" style="border-color: var(--gold); margin-top: 12px; animation: fadeIn 0.25s ease;">
+        <div class="dialogue-box" style="border-color: var(--gold); margin-top: 12px; animation: fadeIn 0.25s ease; position:relative;">
           <div style="font-size:0.78rem; color:var(--gold); font-weight:700; margin-bottom:4px;">⚔ 現実世界で装備を発動する（PR）</div>
           <div style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:10px;">${customHeadline || mainOffer.desc}</div>
           <a class="btn btn-primary btn-sm" style="width:100%;" href="${mainOffer.url}" target="_blank" rel="noopener noreferrer sponsored">▶ ${mainOffer.cta}</a>
+          ${pixelHtml(mainOffer)}
         </div>
       `;
     }
     if (urgentFp && (!showMain || offerKey !== 'fp_consult')) {
       html += `
-        <div class="dialogue-box" style="border-color: var(--crimson); background: rgba(248,113,113,0.08); margin-top: 10px; animation: fadeIn 0.25s ease;">
+        <div class="dialogue-box" style="border-color: var(--crimson); background: rgba(248,113,113,0.08); margin-top: 10px; animation: fadeIn 0.25s ease; position:relative;">
           <div style="font-size:0.78rem; color:var(--crimson); font-weight:700; margin-bottom:4px;">🆘 緊急クエスト：HP危険水域！</div>
           <div style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:8px;">このまま放置すると家計ダメージが拡大中。ギルドの賢者（無料FP）に処方箋を作ってもらおう。</div>
           <a class="btn btn-secondary btn-sm" style="width:100%; border-color:var(--crimson);" href="${fpOffer.url}" target="_blank" rel="noopener noreferrer sponsored">🧙 ${fpOffer.cta}</a>
+          ${pixelHtml(fpOffer)}
         </div>
       `;
     }
@@ -708,22 +715,81 @@ window.RealityApp = (() => {
   }
 
   // =========================
-  // 🏪 現実の武器屋（公式サービス比較）
+  // 🏪 現実の武器屋（A8.net公式サービス ＋ Amazon攻略本・節約アイテム）
   // =========================
+  function buildAmazonUrl(item, tag) {
+    if (item.customUrl) return item.customUrl;
+    const cleanTag = (tag || '').trim();
+    if (item.asin) {
+      const base = `https://www.amazon.co.jp/dp/${encodeURIComponent(item.asin.trim())}`;
+      return cleanTag ? `${base}?tag=${encodeURIComponent(cleanTag)}` : base;
+    }
+    const query = encodeURIComponent(item.query || item.title);
+    return cleanTag
+      ? `https://www.amazon.co.jp/s?k=${query}&tag=${encodeURIComponent(cleanTag)}`
+      : `https://www.amazon.co.jp/s?k=${query}`;
+  }
+
   function renderShop() {
     const grid = document.getElementById('shop-grid');
-    if (!grid) return;
-    const offers = Object.values(window.REALITY_STATS.affiliateOffers);
-    grid.innerHTML = offers.map(o => `
-      <article class="rpg-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
-        <div>
-          <span class="tag tag-gold" style="margin-bottom:8px;">${o.category}</span>
-          <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.08rem;">${o.equipName}</h3>
-          <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${o.desc}</p>
-        </div>
-        <a class="btn btn-primary btn-sm" href="${o.url}" target="_blank" rel="noopener noreferrer sponsored">▶ ${o.cta}</a>
-      </article>
-    `).join('');
+    if (grid) {
+      const offers = Object.values(window.REALITY_STATS.affiliateOffers);
+      grid.innerHTML = offers.map(o => {
+        const imp = o.impPixel
+          ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${o.impPixel}" alt="" loading="lazy">`
+          : '';
+        return `
+          <article class="rpg-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px; position:relative;">
+            <div>
+              <span class="tag tag-gold" style="margin-bottom:8px;">${o.category}</span>
+              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.08rem;">${o.equipName}</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${o.desc}</p>
+            </div>
+            <a class="btn btn-primary btn-sm" href="${o.url}" target="_blank" rel="noopener noreferrer sponsored">▶ ${o.cta}</a>
+            ${imp}
+          </article>
+        `;
+      }).join('');
+    }
+
+    const adsCfg = window.REALITY_ADS_CONFIG || {};
+    const amazonCfg = adsCfg.amazon || {};
+    const tag = amazonCfg.associateTag || '';
+
+    const booksGrid = document.getElementById('shop-books-grid');
+    if (booksGrid && Array.isArray(amazonCfg.books)) {
+      booksGrid.innerHTML = amazonCfg.books.map(book => {
+        const url = buildAmazonUrl(book, tag);
+        return `
+          <article class="rpg-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div>
+              <span class="tag tag-cyan" style="margin-bottom:8px;">${book.badge || '攻略本'}</span>
+              <h4 class="pixel-title" style="margin:0 0 4px; font-size:1.02rem;">📖 ${book.title}</h4>
+              ${book.author ? `<div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">著：${book.author}</div>` : ''}
+              <p style="margin:0; font-size:0.85rem; color:var(--text-secondary);">${book.desc}</p>
+            </div>
+            <a class="btn btn-amazon btn-sm" href="${url}" target="_blank" rel="noopener noreferrer sponsored">🛒 Amazonで見る（PR）</a>
+          </article>
+        `;
+      }).join('');
+    }
+
+    const goodsGrid = document.getElementById('shop-goods-grid');
+    if (goodsGrid && Array.isArray(amazonCfg.goods)) {
+      goodsGrid.innerHTML = amazonCfg.goods.map(item => {
+        const url = buildAmazonUrl(item, tag);
+        return `
+          <article class="rpg-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div>
+              <span class="tag tag-emerald" style="margin-bottom:8px;">${item.badge || '節約装備'}</span>
+              <h4 class="pixel-title" style="margin:0 0 8px; font-size:1.02rem;">${item.title}</h4>
+              <p style="margin:0; font-size:0.85rem; color:var(--text-secondary);">${item.desc}</p>
+            </div>
+            <a class="btn btn-amazon btn-sm" href="${url}" target="_blank" rel="noopener noreferrer sponsored">🛒 Amazonで探す（PR）</a>
+          </article>
+        `;
+      }).join('');
+    }
   }
 
   // =========================
@@ -918,16 +984,114 @@ window.RealityApp = (() => {
     `).join('');
   }
 
+  let adSenseScriptLoaded = false;
+
+  function applyAdsConfig() {
+    const cfg = window.REALITY_ADS_CONFIG;
+    if (!cfg || !cfg.a8Offers || !window.REALITY_STATS || !window.REALITY_STATS.affiliateOffers) return;
+    const target = window.REALITY_STATS.affiliateOffers;
+    Object.keys(cfg.a8Offers).forEach(key => {
+      if (!target[key]) return;
+      const override = cfg.a8Offers[key];
+      if (override.url && override.url.trim()) target[key].url = override.url.trim();
+      if (override.impPixel && override.impPixel.trim()) target[key].impPixel = override.impPixel.trim();
+    });
+  }
+
+  function initAdSense() {
+    const adsCfg = (window.REALITY_ADS_CONFIG && window.REALITY_ADS_CONFIG.adsense) || {};
+    const clientId = (adsCfg.clientId || '').trim();
+    if (!clientId || !clientId.startsWith('ca-pub-') || adSenseScriptLoaded) return;
+
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(clientId)}`;
+    script.crossOrigin = 'anonymous';
+    document.head.appendChild(script);
+    adSenseScriptLoaded = true;
+  }
+
+  function renderAdSenseSlots(rootEl) {
+    const scope = rootEl || document;
+    const adsCfg = (window.REALITY_ADS_CONFIG && window.REALITY_ADS_CONFIG.adsense) || {};
+    const clientId = (adsCfg.clientId || '').trim();
+    const slots = adsCfg.slots || {};
+    const showDev = Boolean(adsCfg.showDevPlaceholder);
+
+    scope.querySelectorAll('[data-adsense-slot]').forEach(container => {
+      if (container.dataset.adsRendered === '1') return;
+      const slotKey = container.dataset.adsenseSlot;
+      const slotId = (slots[slotKey] || '').trim();
+
+      if (clientId && clientId.startsWith('ca-pub-') && slotId) {
+        container.classList.remove('is-empty');
+        container.innerHTML = `
+          <div class="ad-slot-label">スポンサーリンク</div>
+          <ins class="adsbygoogle"
+               style="display:block"
+               data-ad-client="${clientId}"
+               data-ad-slot="${slotId}"
+               data-ad-format="auto"
+               data-full-width-responsive="true"></ins>
+        `;
+        container.dataset.adsRendered = '1';
+        try {
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        } catch (_) {}
+      } else if (showDev) {
+        container.classList.remove('is-empty');
+        container.innerHTML = `
+          <div class="ad-slot-dev-placeholder">
+            📢 Google AdSense 広告枠（<code>${slotKey}</code>）<br>
+            <small>assets/ads-config.js に clientId と slots.${slotKey} を設定すると自動表示されます</small>
+          </div>
+        `;
+        container.dataset.adsRendered = '1';
+      } else {
+        container.classList.add('is-empty');
+      }
+    });
+  }
+
+  function renderAboutContact() {
+    const info = (window.REALITY_ADS_CONFIG && window.REALITY_ADS_CONFIG.siteInfo) || {};
+    const siteNameEl = document.getElementById('about-site-name');
+    const operatorEl = document.getElementById('about-operator-name');
+    const contactEl = document.getElementById('about-contact-area');
+    if (siteNameEl && info.siteName) siteNameEl.textContent = info.siteName;
+    if (operatorEl && info.operatorName) operatorEl.textContent = info.operatorName;
+    if (contactEl) {
+      const parts = [];
+      if (info.contactFormUrl && info.contactFormUrl.trim()) {
+        parts.push(`<a class="btn btn-cyan btn-sm" href="${info.contactFormUrl.trim()}" target="_blank" rel="noopener noreferrer">📩 お問い合わせフォームを開く</a>`);
+      }
+      if (info.contactEmail && info.contactEmail.trim()) {
+        const email = info.contactEmail.trim();
+        parts.push(`メール：<a href="mailto:${email}">${email}</a>`);
+      }
+      if (parts.length > 0) {
+        contactEl.innerHTML = `サイトの不具合報告、掲載データのご指摘、広告掲載に関するお問い合わせは、以下よりご連絡ください。<br><br>${parts.join('<br><br>')}`;
+      } else {
+        contactEl.innerHTML = 'サイトの不具合報告、掲載データのご指摘、広告掲載に関するお問い合わせ窓口は現在準備中です（<code>assets/ads-config.js</code> の <code>siteInfo</code> からメールまたはフォームURLを設定できます）。';
+      }
+    }
+  }
+
   function init() {
+    applyAdsConfig();
+    initAdSense();
     updateAdventurerStatus();
     renderCodex();
     renderShop();
+    renderAboutContact();
     drawDailyEvent();
     rollQuickGacha();
 
     const initialHash = location.hash.replace('#', '');
     if (initialHash && document.getElementById(`view-${initialHash}`)) {
       navigate(initialHash, false);
+    } else {
+      renderAdSenseSlots(document.getElementById('view-home'));
     }
     window.addEventListener('hashchange', () => {
       const h = location.hash.replace('#', '') || 'home';

@@ -571,12 +571,13 @@ window.WorldLifeGame = (() => {
             <button class="btn btn-cyan" onclick="WorldLifeGame.downloadCard()">🖼️ 結果カード保存</button>
             <button class="btn btn-secondary" onclick="WorldLifeGame.shareX()">𝕏 挑戦状をシェア</button>
           </div>
-          <div class="dialogue-box" style="border-color:var(--gold);">
+          <div class="dialogue-box" style="border-color:var(--gold); position:relative;">
             <div style="font-size:0.8rem; color:var(--gold); font-weight:700; margin-bottom:6px;">🎯 現実世界であなたの人生を攻略する次の一手</div>
             <div style="display:flex; flex-direction:column; gap:8px;">
               <button class="btn btn-secondary btn-sm" onclick="RealityApp.navigate('${nextQuest.id}')">${nextQuest.label}</button>
               <a class="btn btn-emerald btn-sm" href="${offer.url}" target="_blank" rel="noopener noreferrer sponsored">⚔ ${offer.cta}</a>
             </div>
+            ${offer.impPixel ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${offer.impPixel}" alt="" loading="lazy">` : ''}
           </div>
         </div>
       `;

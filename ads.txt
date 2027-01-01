@@ -1,0 +1,5 @@
+# Google AdSense ads.txt テンプレート
+# 独自ドメインで Google AdSense の審査に通過したら、下の行の「# 」を外して
+# pub-0000000000000000 をご自身のパブリッシャーIDに書き換えてください。
+#
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
