@@ -613,23 +613,62 @@ window.RealityApp = (() => {
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-primary btn-sm" onclick="WorldLifeGame.startWithPreset('${region.name}','${family.id}','${job.id}')">▶ この人生をプレイ</button>
-          <button class="btn btn-secondary btn-sm" onclick="RealityApp.shareQuickGacha()">𝕏 シェア</button>
+          <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuickGachaCard()">📤 画像シェア</button>
+          <button class="btn btn-secondary btn-sm" onclick="RealityApp.shareQuickGacha()">𝕏 ポスト</button>
+          <button class="btn btn-emerald btn-sm" onclick="RealityApp.shareQuickGachaLine()">💬 LINE</button>
         </div>
       </div>
     `;
   }
 
-  function shareQuickGacha() {
-    if (!lastQuickGacha) return;
+  function buildQuickGachaSharePayload() {
+    if (!lastQuickGacha) return null;
     const g = lastQuickGacha;
-    trackEvent('share_x', { quest: 'quick_gacha', pref: g.region.name, hensachi: Number(g.hensachi) });
     const tsukkomi = parseFloat(g.hensachi) >= 62
       ? '完全に勝ち組スタート引いたわ、すまんな'
       : parseFloat(g.hensachi) <= 46
         ? 'これ詰んでない？誰かリセマラさせてくれ…'
         : '令和のリアルすぎて笑えないんだが';
     const text = `【3秒・日本人生ガチャ】\n${g.region.icon}${g.region.name} × ${g.family.label} × ${g.job.icon}${g.job.name} を引いた！\n推定年収 ${g.estSalary}万円 ／ スタート偏差値 ${g.hensachi}\n「${tsukkomi}」\nあなたの出身県は何モード？👇\n#現実直視RPG #日本人生ガチャ`;
-    window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent('https://okanerpg.com/japan-life/')}`, '_blank', 'noopener,noreferrer');
+    return { text, url: 'https://okanerpg.com/japan-life/' };
+  }
+
+  function shareQuickGacha() {
+    const payload = buildQuickGachaSharePayload();
+    if (!payload) return;
+    const g = lastQuickGacha;
+    trackEvent('share_x', { quest: 'quick_gacha', pref: g.region.name, hensachi: Number(g.hensachi) });
+    window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(payload.text)}&url=${encodeURIComponent(payload.url)}`, '_blank', 'noopener,noreferrer');
+  }
+
+  function shareQuickGachaLine() {
+    const payload = buildQuickGachaSharePayload();
+    if (!payload) return;
+    const g = lastQuickGacha;
+    trackEvent('share_line', { quest: 'quick_gacha', pref: g.region.name, hensachi: Number(g.hensachi) });
+    window.open(`https://line.me/R/share?text=${encodeURIComponent(`${payload.text}\n${payload.url}`)}`, '_blank', 'noopener,noreferrer');
+  }
+
+  function downloadQuickGachaCard() {
+    if (!lastQuickGacha) return;
+    const g = lastQuickGacha;
+    trackEvent('download_result_card', { quest: 'quick_gacha', pref: g.region.name });
+    const hp = Math.min(99, Math.max(15, Math.round((parseFloat(g.hensachi) - 25) * 1.9)));
+    const rank = parseFloat(g.hensachi) >= 65 ? 'SS' : parseFloat(g.hensachi) >= 58 ? 'S' : parseFloat(g.hensachi) >= 52 ? 'A' : parseFloat(g.hensachi) >= 46 ? 'B' : 'C';
+    generateResultCard({
+      questName: '3秒・日本47都道府県 人生ガチャ',
+      title: `${g.region.name} × ${g.family.label} × ${g.job.name}`,
+      hp,
+      rankOverride: rank,
+      icon: g.region.icon,
+      shareUrl: 'https://okanerpg.com/japan-life/',
+      metrics: [
+        { label: 'スタート人生偏差値', value: `偏差値 ${g.hensachi}` },
+        { label: '推定年収目安', value: `${g.estSalary}万円` },
+        { label: '生涯手取り予測', value: `約${g.estNetLife}億円` },
+        { label: '生涯天引き消滅試算', value: `約${g.estTaxLostMan.toLocaleString()}万円` }
+      ]
+    });
   }
 
   // =========================
@@ -1342,28 +1381,60 @@ window.RealityApp = (() => {
     return map[quest] || `https://okanerpg.com/#${quest}`;
   }
 
-  function shareQuest(quest) {
-    trackEvent('share_x', { quest });
-    let text = '';
+  function buildQuestShareText(quest) {
     if (quest === 'tax') {
-      text = `【現実直視RPG｜手取り診断】\n額面${document.getElementById('t-gross-val').textContent}なのに天引きスライムに削られて${document.getElementById('t-hp-text').textContent}（年間手取り${document.getElementById('t-net').textContent}）だった🫠\n称号：${document.getElementById('t-title').textContent}\nみんな何%残ってる？👇\n#現実直視RPG #手取りの現実`;
+      return `【現実直視RPG｜手取り診断】\n額面${document.getElementById('t-gross-val').textContent}なのに天引きスライムに削られて${document.getElementById('t-hp-text').textContent}（年間手取り${document.getElementById('t-net').textContent}）だった🫠\n称号：${document.getElementById('t-title').textContent}\nみんな何%残ってる？👇\n#現実直視RPG #手取りの現実`;
     } else if (quest === 'furusato') {
-      text = `【現実直視RPG｜ふるさと納税・上限診断】\n年収${document.getElementById('fu-gross-val').textContent}の控除上限目安は ${document.getElementById('fu-limit').textContent}（返礼品 ${document.getElementById('fu-gift').textContent}／実質おトク ${document.getElementById('fu-profit').textContent}）🎁\n称号：${document.getElementById('fu-title').textContent}\nあなたの上限はいくら？👇\n#現実直視RPG #ふるさと納税`;
+      return `【現実直視RPG｜ふるさと納税・上限診断】\n年収${document.getElementById('fu-gross-val').textContent}の控除上限目安は ${document.getElementById('fu-limit').textContent}（返礼品 ${document.getElementById('fu-gift').textContent}／実質おトク ${document.getElementById('fu-profit').textContent}）🎁\n称号：${document.getElementById('fu-title').textContent}\nあなたの上限はいくら？👇\n#現実直視RPG #ふるさと納税`;
     } else if (quest === 'mortgage') {
-      text = `【現実直視RPG｜住宅ローン耐久】\n金利+1.5%の魔王に挑んだ結果…家計耐久HP ${document.getElementById('m-hp-text').textContent}！\n称号：${document.getElementById('m-title').textContent}\n変動金利組、これ耐えられる？👇\n#現実直視RPG #住宅ローン`;
+      return `【現実直視RPG｜住宅ローン耐久】\n金利+1.5%の魔王に挑んだ結果…家計耐久HP ${document.getElementById('m-hp-text').textContent}！\n称号：${document.getElementById('m-title').textContent}\n変動金利組、これ耐えられる？👇\n#現実直視RPG #住宅ローン`;
     } else if (quest === 'income') {
-      text = `【現実直視RPG｜生涯年収インフレ】\nステルス値上げによる実質目減り額 ${document.getElementById('i-loss').textContent}…！\n称号：${document.getElementById('i-title').textContent}\n現金貯金だけで生き残れる？👇\n#現実直視RPG #インフレ`;
+      return `【現実直視RPG｜生涯年収インフレ】\nステルス値上げによる実質目減り額 ${document.getElementById('i-loss').textContent}…！\n称号：${document.getElementById('i-title').textContent}\n現金貯金だけで生き残れる？👇\n#現実直視RPG #インフレ`;
     } else if (quest === 'fixed') {
-      text = `【現実直視RPG｜固定費討伐】\n10年間の固定費ダメージ ${document.getElementById('f-10yr').textContent}！最大の敵は「${document.getElementById('f-boss').textContent}」\nみんな固定費いくら吸われてる？👇\n#現実直視RPG #固定費削減`;
+      return `【現実直視RPG｜固定費討伐】\n10年間の固定費ダメージ ${document.getElementById('f-10yr').textContent}！最大の敵は「${document.getElementById('f-boss').textContent}」\nみんな固定費いくら吸われてる？👇\n#現実直視RPG #固定費削減`;
     } else if (quest === 'retirement') {
-      text = `【現実直視RPG｜老後資金ダンジョン】\n資産が尽きる年齢：${document.getElementById('r-zero-age').textContent}（90歳時：${document.getElementById('r-at90').textContent}）\n称号：${document.getElementById('r-title').textContent}\nあなたの老後HPは？👇\n#現実直視RPG #老後資金`;
+      return `【現実直視RPG｜老後資金ダンジョン】\n資産が尽きる年齢：${document.getElementById('r-zero-age').textContent}（90歳時：${document.getElementById('r-at90').textContent}）\n称号：${document.getElementById('r-title').textContent}\nあなたの老後HPは？👇\n#現実直視RPG #老後資金`;
     } else if (quest === 'education') {
-      text = `【現実直視RPG｜子育て教育費】\n教育費ドラゴンの総額は ${document.getElementById('e-total').textContent}！\n称号：${document.getElementById('e-title').textContent}\n私立ルートえぐすぎない？👇\n#現実直視RPG #教育費`;
+      return `【現実直視RPG｜子育て教育費】\n教育費ドラゴンの総額は ${document.getElementById('e-total').textContent}！\n称号：${document.getElementById('e-title').textContent}\n私立ルートえぐすぎない？👇\n#現実直視RPG #教育費`;
     } else if (quest === 'report') {
       const summary = computeTotalReportSummary();
-      text = `【現実直視RPG｜総合・家計戦闘力レポート】\n総合家計HP：${summary.avgHp}/100（ランク ${summary.rank}／偏差値 ${summary.hensachi}）\n称号：${summary.title}\n最優先の弱点：${summary.weakest.label}（HP ${summary.weakest.hp}）\nあなたの家計戦闘力はいくつ？👇\n#現実直視RPG #家計診断`;
+      return `【現実直視RPG｜総合・家計戦闘力レポート】\n総合家計HP：${summary.avgHp}/100（ランク ${summary.rank}／偏差値 ${summary.hensachi}）\n称号：${summary.title}\n最優先の弱点：${summary.weakest.label}（HP ${summary.weakest.hp}）\nあなたの家計戦闘力はいくつ？👇\n#現実直視RPG #家計診断`;
     }
+    return '【現実直視RPG】政府統計で自分の家計HPを診断しよう！👇\n#現実直視RPG';
+  }
+
+  function shareQuest(quest) {
+    trackEvent('share_x', { quest });
+    const text = buildQuestShareText(quest);
     window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(getQuestUrl(quest))}`, '_blank', 'noopener,noreferrer');
+  }
+
+  function shareQuestLine(quest) {
+    trackEvent('share_line', { quest });
+    const text = buildQuestShareText(quest);
+    const url = getQuestUrl(quest);
+    window.open(`https://line.me/R/share?text=${encodeURIComponent(`${text}\n${url}`)}`, '_blank', 'noopener,noreferrer');
+  }
+
+  function copyQuestShare(quest, btnEl) {
+    trackEvent('copy_share', { quest });
+    const fullText = `${buildQuestShareText(quest)}\n${getQuestUrl(quest)}`;
+    const done = () => {
+      if (!btnEl) return;
+      const orig = btnEl.textContent;
+      btnEl.textContent = '✓ コピー済';
+      setTimeout(() => { btnEl.textContent = orig; }, 2200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(fullText).then(done).catch(() => {});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = fullText;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (_) {}
+      document.body.removeChild(ta);
+    }
   }
 
   function generateResultCard({ questName, title, hp, metrics, icon = '⚔️', shareUrl = 'https://okanerpg.com/', rankOverride = '' }) {
@@ -1836,6 +1907,12 @@ window.RealityApp = (() => {
     if (ds.presetGross) {
       clampRangeInput('t-gross', Number(ds.presetGross));
     }
+    if (ds.presetFurusatoGross) {
+      clampRangeInput('fu-gross', Number(ds.presetFurusatoGross));
+    }
+    if (ds.presetMortgageLoan) {
+      clampRangeInput('m-loan', Number(ds.presetMortgageLoan));
+    }
     if (ds.presetPref && window.WorldLifeGame && typeof window.WorldLifeGame.setDefaultPref === 'function') {
       window.WorldLifeGame.setDefaultPref(ds.presetPref);
     } else if (profile.saved && profile.pref && window.WorldLifeGame && typeof window.WorldLifeGame.setDefaultPref === 'function') {
@@ -2154,7 +2231,11 @@ window.RealityApp = (() => {
     drawDailyEvent,
     rollQuickGacha,
     shareQuickGacha,
+    shareQuickGachaLine,
+    downloadQuickGachaCard,
     shareQuest,
+    shareQuestLine,
+    copyQuestShare,
     calcTax,
     calcFurusato,
     jumpToTaxFromFurusato,

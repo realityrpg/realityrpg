@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=13">
+  <link rel="stylesheet" href="/assets/style.css?v=14">
 
   <script type="application/ld+json">
   {
@@ -360,6 +360,8 @@
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('tax')">𝕏 で現実を叫ぶ</button>
             <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('tax')">📤 画像つきでシェア</button>
+            <button class="btn btn-emerald btn-sm" onclick="RealityApp.shareQuestLine('tax')">💬 LINEで送る</button>
+            <button class="btn btn-secondary btn-sm" onclick="RealityApp.copyQuestShare('tax', this)">📋 結果コピー</button>
           </div>
         </div>
       </div>
@@ -444,6 +446,8 @@
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('furusato')">𝕏 で上限額を叫ぶ</button>
             <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('furusato')">📸 結果カードを保存/シェア</button>
+            <button class="btn btn-emerald btn-sm" onclick="RealityApp.shareQuestLine('furusato')">💬 LINEで送る</button>
+            <button class="btn btn-secondary btn-sm" onclick="RealityApp.copyQuestShare('furusato', this)">📋 結果コピー</button>
           </div>
         </div>
       </div>
@@ -463,6 +467,14 @@
         <h3>📚 参照している公的統計・一次ソース</h3>
         <p style="font-size:0.82rem; color:var(--text-muted);">出典：<a href="https://www.soumu.go.jp/main_sosiki/jichi_zeisei/czaisei/czaisei_seido/furusato/mechanism/deduction.html" target="_blank" rel="noopener noreferrer">総務省「ふるさと納税のしくみ（税金の控除について）」</a>に基づく概算モデルです。正確な上限額は源泉徴収票や自治体・税理士にご確認ください。</p>
       </div>
+    <div class="rpg-card page-seo-card" style="margin-top:16px;">
+      <h3>🎁 年収別・ふるさと納税 控除上限額シミュレーション一覧</h3>
+      <p style="font-size:0.84rem; color:var(--text-secondary); margin:4px 0 8px;">年収帯を選ぶと初期値がセットされた状態で、家族構成やiDeCo反映後の上限額・返礼品目安を即座に診断できます。</p>
+      <div class="seo-links-grid">
+        <a class="seo-link-chip" style="border-color:var(--gold); color:var(--gold);" href="/furusato/">🎁 ふるさと納税シミュレーターTOP</a>
+        <a class="seo-link-chip" href="/furusato/300man/">年収300万円の上限額</a><a class="seo-link-chip" href="/furusato/400man/">年収400万円の上限額</a><a class="seo-link-chip" href="/furusato/500man/">年収500万円の上限額</a><a class="seo-link-chip" href="/furusato/600man/">年収600万円の上限額</a><a class="seo-link-chip" href="/furusato/700man/">年収700万円の上限額</a><a class="seo-link-chip" href="/furusato/800man/">年収800万円の上限額</a><a class="seo-link-chip" href="/furusato/900man/">年収900万円の上限額</a><a class="seo-link-chip" href="/furusato/1000man/">年収1,000万円の上限額</a><a class="seo-link-chip" href="/furusato/1200man/">年収1,200万円の上限額</a><a class="seo-link-chip" href="/furusato/1500man/">年収1,500万円の上限額</a>
+      </div>
+    </div>
     <div class="rpg-card page-seo-card" style="margin-top:16px;">
       <h3>📊 年収別・手取り早見＆詳細シミュレーション一覧</h3>
       <p style="font-size:0.84rem; color:var(--text-secondary); margin:4px 0 8px;">気になる年収帯をタップすると、該当額面が初期セットされた状態で手取り・社会保険料・ふるさと納税上限をすぐ確認できます。</p>
@@ -537,6 +549,8 @@
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('mortgage')">𝕏 で現実を叫ぶ</button>
             <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('mortgage')">📤 画像つきでシェア</button>
+            <button class="btn btn-emerald btn-sm" onclick="RealityApp.shareQuestLine('mortgage')">💬 LINEで送る</button>
+            <button class="btn btn-secondary btn-sm" onclick="RealityApp.copyQuestShare('mortgage', this)">📋 結果コピー</button>
           </div>
         </div>
       </div>
@@ -608,6 +622,8 @@
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('income')">𝕏 で現実を叫ぶ</button>
             <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('income')">📤 画像つきでシェア</button>
+            <button class="btn btn-emerald btn-sm" onclick="RealityApp.shareQuestLine('income')">💬 LINEで送る</button>
+            <button class="btn btn-secondary btn-sm" onclick="RealityApp.copyQuestShare('income', this)">📋 結果コピー</button>
           </div>
         </div>
       </div>
@@ -681,6 +697,8 @@
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('fixed')">𝕏 で現実を叫ぶ</button>
             <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('fixed')">📤 画像つきでシェア</button>
+            <button class="btn btn-emerald btn-sm" onclick="RealityApp.shareQuestLine('fixed')">💬 LINEで送る</button>
+            <button class="btn btn-secondary btn-sm" onclick="RealityApp.copyQuestShare('fixed', this)">📋 結果コピー</button>
           </div>
         </div>
       </div>
@@ -747,6 +765,8 @@
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('retirement')">𝕏 で現実を叫ぶ</button>
             <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('retirement')">📤 画像つきでシェア</button>
+            <button class="btn btn-emerald btn-sm" onclick="RealityApp.shareQuestLine('retirement')">💬 LINEで送る</button>
+            <button class="btn btn-secondary btn-sm" onclick="RealityApp.copyQuestShare('retirement', this)">📋 結果コピー</button>
           </div>
         </div>
       </div>
@@ -827,6 +847,8 @@
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('education')">𝕏 で現実を叫ぶ</button>
             <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('education')">📤 画像つきでシェア</button>
+            <button class="btn btn-emerald btn-sm" onclick="RealityApp.shareQuestLine('education')">💬 LINEで送る</button>
+            <button class="btn btn-secondary btn-sm" onclick="RealityApp.copyQuestShare('education', this)">📋 結果コピー</button>
           </div>
         </div>
       </div>
@@ -1072,9 +1094,9 @@
     </div>
   </footer>
 
-  <script src="/assets/ads-config.js?v=13" defer></script>
-  <script src="/assets/stats-data.js?v=13" defer></script>
-  <script src="/assets/world-life.js?v=13" defer></script>
-  <script src="/assets/app.js?v=13" defer></script>
+  <script src="/assets/ads-config.js?v=14" defer></script>
+  <script src="/assets/stats-data.js?v=14" defer></script>
+  <script src="/assets/world-life.js?v=14" defer></script>
+  <script src="/assets/app.js?v=14" defer></script>
 </body>
 </html>

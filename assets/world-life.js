@@ -1027,6 +1027,8 @@ window.WorldLifeGame = (() => {
             <button class="btn btn-primary" onclick="WorldLifeGame.start(null)">🎲 もう一度生まれ直す</button>
             <button class="btn btn-cyan" onclick="WorldLifeGame.downloadCard()">📤 画像つきでシェア</button>
             <button class="btn btn-secondary" onclick="WorldLifeGame.shareX()">𝕏 挑戦状をポスト</button>
+            <button class="btn btn-emerald btn-sm" onclick="WorldLifeGame.shareLine()">💬 LINEで送る</button>
+            <button class="btn btn-secondary btn-sm" onclick="WorldLifeGame.copyResult(this)">📋 結果コピー</button>
           </div>
           <div class="dialogue-box" style="border-color:var(--gold); position:relative; text-align:left;">
             <div style="font-size:0.82rem; color:var(--gold); font-weight:700; margin-bottom:8px;">🎯 現実世界であなたの人生を攻略する次の一手（2ルート比較・PR含む）</div>
@@ -1101,12 +1103,9 @@ window.WorldLifeGame = (() => {
     });
   }
 
-  function shareX() {
-    if (!state) return;
+  function buildSharePayload() {
+    if (!state) return null;
     const res = calcResult(state);
-    if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
-      window.RealityApp.trackEvent('share_x', { quest: 'world-life', pref: state.region.name, rank: res.rank, hensachi: Number(res.hensachi), daily: Boolean(state.dailyDate) });
-    }
     const comboNote = state.combos.includes('fukuri_engine')
       ? '【複利の永久機関】コンボ発動でインフレ完全粉砕した🔥'
       : state.combos.includes('ai_tycoon')
@@ -1128,8 +1127,53 @@ window.WorldLifeGame = (() => {
       ? `【📅 デイリーお題 ${state.dailyDate}｜現実直視RPG】`
       : '【現実直視RPG｜日本47都道府県・人生ガチャ】';
     const text = `${header}\n${state.region.icon}${state.region.name}×${state.job.icon}${state.job.name}で最終資産${state.money.toLocaleString()}万円！\n結果：RANK ${res.rank}（偏差値${res.hensachi} / ${res.rareTitle}）\n${comment}\n#現実直視RPG #日本人生ガチャ`;
+    return { res, text, vsUrl };
+  }
+
+  function shareX() {
+    const payload = buildSharePayload();
+    if (!payload) return;
+    const { res, text, vsUrl } = payload;
+    if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
+      window.RealityApp.trackEvent('share_x', { quest: 'world-life', pref: state.region.name, rank: res.rank, hensachi: Number(res.hensachi), daily: Boolean(state.dailyDate) });
+    }
     window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(vsUrl)}`, '_blank', 'noopener,noreferrer');
   }
 
-  return { start, startDaily, getDailyChallenge, startWithPreset, setDefaultPref, choose, useTrump, render, downloadCard, shareX };
+  function shareLine() {
+    const payload = buildSharePayload();
+    if (!payload) return;
+    const { res, text, vsUrl } = payload;
+    if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
+      window.RealityApp.trackEvent('share_line', { quest: 'world-life', pref: state.region.name, rank: res.rank, hensachi: Number(res.hensachi), daily: Boolean(state.dailyDate) });
+    }
+    window.open(`https://line.me/R/share?text=${encodeURIComponent(`${text}\n${vsUrl}`)}`, '_blank', 'noopener,noreferrer');
+  }
+
+  function copyResult(btnEl) {
+    const payload = buildSharePayload();
+    if (!payload) return;
+    const fullText = `${payload.text}\n${payload.vsUrl}`;
+    if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
+      window.RealityApp.trackEvent('copy_share', { quest: 'world-life', pref: state.region.name, rank: payload.res.rank });
+    }
+    const done = () => {
+      if (!btnEl) return;
+      const orig = btnEl.textContent;
+      btnEl.textContent = '✓ コピーしました！';
+      setTimeout(() => { btnEl.textContent = orig; }, 2200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(fullText).then(done).catch(() => {});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = fullText;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+  }
+
+  return { start, startDaily, getDailyChallenge, startWithPreset, setDefaultPref, choose, useTrump, render, downloadCard, shareX, shareLine, copyResult };
 })();

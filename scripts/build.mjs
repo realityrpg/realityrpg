@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SITE_URL = 'https://okanerpg.com';
-const ASSET_VERSION = '13';
+const ASSET_VERSION = '14';
 const LASTMOD = new Date().toISOString().slice(0, 10);
 
 const template = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8');
@@ -46,6 +46,8 @@ const PREF_SLUGS = {
 };
 
 const TAX_TIERS = [200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 800, 900, 1000, 1200, 1500];
+const FURUSATO_TIERS = [300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1500];
+const MORTGAGE_TIERS = [2000, 2500, 3000, 3500, 4000, 4500, 5000, 6000, 7000, 8000];
 
 const WEBSITE_LD_SNIPPET = `  <script type="application/ld+json">
   {
@@ -158,6 +160,58 @@ function buildTaxLinksHtml(currentGross = null) {
     </div>`;
 }
 
+function buildFurusatoLinksHtml(currentGross = null) {
+  const chips = FURUSATO_TIERS.map(g => {
+    const cls = g === currentGross ? 'seo-link-chip current' : 'seo-link-chip';
+    return `<a class="${cls}" href="/furusato/${g}man/">年収${g.toLocaleString()}万円の上限額</a>`;
+  }).join('');
+  return `
+    <div class="rpg-card page-seo-card" style="margin-top:16px;">
+      <h3>🎁 年収別・ふるさと納税 控除上限額シミュレーション一覧</h3>
+      <p style="font-size:0.84rem; color:var(--text-secondary); margin:4px 0 8px;">年収帯を選ぶと初期値がセットされた状態で、家族構成やiDeCo反映後の上限額・返礼品目安を即座に診断できます。</p>
+      <div class="seo-links-grid">
+        <a class="seo-link-chip" style="border-color:var(--gold); color:var(--gold);" href="/furusato/">🎁 ふるさと納税シミュレーターTOP</a>
+        ${chips}
+      </div>
+    </div>`;
+}
+
+function calcMortgageStatic(loanMan, years = 35, baseRate = 0.6) {
+  const principal = loanMan * 10000;
+  const n = years * 12;
+  const monthly = (ratePct) => {
+    const r = (ratePct / 100) / 12;
+    if (r <= 0) return Math.round(principal / n);
+    return Math.round((principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
+  };
+  const mBase = monthly(baseRate);
+  const mUp10 = monthly(baseRate + 1.0);
+  const mUp15 = monthly(baseRate + 1.5);
+  const totalBaseMan = Math.round((mBase * n) / 10000);
+  const totalUp10Man = Math.round((mUp10 * n) / 10000);
+  const totalUp15Man = Math.round((mUp15 * n) / 10000);
+  const diff10Man = totalUp10Man - totalBaseMan;
+  const diff15Man = totalUp15Man - totalBaseMan;
+  const recIncomeMan = Math.round((mBase * 12 / 0.20) / 10000 / 10) * 10;
+  return { loanMan, years, baseRate, mBase, mUp10, mUp15, totalBaseMan, totalUp10Man, totalUp15Man, diff10Man, diff15Man, recIncomeMan };
+}
+
+function buildMortgageLinksHtml(currentLoan = null) {
+  const chips = MORTGAGE_TIERS.map(l => {
+    const cls = l === currentLoan ? 'seo-link-chip current' : 'seo-link-chip';
+    return `<a class="${cls}" href="/mortgage/${l}man/">借入${l.toLocaleString()}万円の返済額</a>`;
+  }).join('');
+  return `
+    <div class="rpg-card page-seo-card" style="margin-top:16px;">
+      <h3>🏠 借入額別・住宅ローン返済＆金利上昇シミュレーション一覧</h3>
+      <p style="font-size:0.84rem; color:var(--text-secondary); margin:4px 0 8px;">借入額をタップすると初期セットされた状態で、金利+1.0%・+1.5%上昇時の月々返済額と家計耐久HPを検証できます。</p>
+      <div class="seo-links-grid">
+        <a class="seo-link-chip" style="border-color:var(--gold); color:var(--gold);" href="/mortgage/">🏠 住宅ローン耐久TOP</a>
+        ${chips}
+      </div>
+    </div>`;
+}
+
 function buildPrefLinksHtml(currentPrefName = null, filterArea = null, excludeArea = null) {
   const list = filterArea
     ? STATS.regions.filter(r => r.area === filterArea)
@@ -215,6 +269,7 @@ for (const slug of ['japan-life', 'tax', 'mortgage', 'income', 'fixed', 'retirem
   const p = basePages[slug];
   let seoExtra = p.seoHtml;
   if (slug === 'tax') seoExtra += buildTaxLinksHtml(null);
+  if (slug === 'mortgage') seoExtra += buildMortgageLinksHtml(null);
   if (slug === 'japan-life') seoExtra += buildPrefLinksHtml(null, null);
 
   const extraHead = p.faqJsonLd
@@ -296,7 +351,7 @@ for (const slug of ['japan-life', 'tax', 'mortgage', 'income', 'fixed', 'retirem
         ${furusatoFaq.mainEntity.map(q => `<div class="faq-item"><h3>Q. ${escHtml(q.name)}</h3><p>${escHtml(q.acceptedAnswer.text)}</p></div>`).join('')}
         <h3>📚 参照している公的統計・一次ソース</h3>
         <p style="font-size:0.82rem; color:var(--text-muted);">出典：<a href="https://www.soumu.go.jp/main_sosiki/jichi_zeisei/czaisei/czaisei_seido/furusato/mechanism/deduction.html" target="_blank" rel="noopener noreferrer">総務省「ふるさと納税のしくみ（税金の控除について）」</a>に基づく概算モデルです。正確な上限額は源泉徴収票や自治体・税理士にご確認ください。</p>
-      </div>${buildTaxLinksHtml(null)}`;
+      </div>${buildFurusatoLinksHtml(null)}${buildTaxLinksHtml(null)}`;
 
   renderPage({
     outPath: 'furusato/index.html',
@@ -315,6 +370,164 @@ for (const slug of ['japan-life', 'tax', 'mortgage', 'income', 'fixed', 'retirem
     seoByView: { furusato: furusatoSeo }
   });
   addSitemap('/furusato/', '0.9');
+}
+
+// =========================================================================
+// 2.6 プログラムSEO：年収別・ふるさと納税 控除上限ページ (10ページ)
+// =========================================================================
+for (const gross of FURUSATO_TIERS) {
+  const t = calcTaxStatic(gross);
+  const limitYen = t.furusatoLimitYen;
+  const safeYen = Math.floor((limitYen * 0.9) / 1000) * 1000;
+  const giftYen = Math.round(limitYen * 0.3);
+  const netProfitYen = Math.max(0, giftYen - 2000);
+  const canonical = `${SITE_URL}/furusato/${gross}man/`;
+  const title = `年収${gross.toLocaleString()}万円のふるさと納税上限額はいくら？目安${limitYen.toLocaleString()}円・返礼品価値を即計算【現実直視RPG】`;
+  const desc = `年収${gross.toLocaleString()}万円（独身・共働き目安）のふるさと納税控除上限額は約${limitYen.toLocaleString()}円（安全ライン${safeYen.toLocaleString()}円）。返礼品価値約${giftYen.toLocaleString()}円・実質おトク約+${netProfitYen.toLocaleString()}円。家族構成やiDeCo反映も無料で即計算。`;
+
+  const faqObj = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: `年収${gross.toLocaleString()}万円のふるさと納税上限額はいくらですか？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `独身・共働き（配偶者控除なし）の会社員モデルでは、実質2,000円負担で寄付できる控除上限額の目安は約${limitYen.toLocaleString()}円です。上限超過を避ける安全ライン（90%目安）は約${safeYen.toLocaleString()}円になります。`
+        }
+      },
+      {
+        '@type': 'Question',
+        name: `年収${gross.toLocaleString()}万円でふるさと納税するとどれくらいお得ですか？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `上限目安の約${limitYen.toLocaleString()}円を寄付した場合、返礼品の価値目安（30%換算）は約${giftYen.toLocaleString()}円となり、自己負担2,000円を差し引いた実質おトク額は約${netProfitYen.toLocaleString()}円が目安です。`
+        }
+      },
+      {
+        '@type': 'Question',
+        name: `年収${gross.toLocaleString()}万円でiDeCoや配偶者控除があると上限はどう変わりますか？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `iDeCoや配偶者控除・扶養控除を適用すると課税所得が減るため、ふるさと納税の上限額も下がります。本ページのシミュレーターで家族構成とiDeCo掛金を選ぶと、その場で再計算できます。`
+        }
+      }
+    ]
+  };
+
+  const heroHtml = `<div class="rpg-card" style="margin-bottom:18px; padding:18px 20px; border-color:rgba(52,211,153,0.45);">
+        <span class="tag tag-emerald" style="margin-bottom:8px;">年収別・ふるさと納税上限ガイド（総務省モデル）</span>
+        <h1 class="pixel-title" style="margin:0 0 8px; font-size:1.35rem; color:var(--gold);">🎁 年収${gross.toLocaleString()}万円のふるさと納税 控除上限シミュレーション</h1>
+        <p style="margin:0 0 12px; font-size:0.88rem; color:var(--text-secondary);">額面年収${gross.toLocaleString()}万円を初期セット済み。家族構成やiDeCo・その他控除を入力すると、あなたの正確な上限目安と安全ラインをリアルタイム計算できます。</p>
+        <div class="seo-stat-grid">
+          <div class="seo-stat-card"><div class="label">控除上限目安（独身）</div><div class="val">約${limitYen.toLocaleString()}円</div></div>
+          <div class="seo-stat-card"><div class="label">安全ライン（90%）</div><div class="val" style="color:var(--cyan);">約${safeYen.toLocaleString()}円</div></div>
+          <div class="seo-stat-card"><div class="label">返礼品価値目安（30%）</div><div class="val" style="color:var(--emerald);">約${giftYen.toLocaleString()}円</div></div>
+          <div class="seo-stat-card"><div class="label">実質おトク額（−2千円）</div><div class="val" style="color:var(--emerald);">+${netProfitYen.toLocaleString()}円</div></div>
+        </div>
+      </div>`;
+
+  const seoHtml = `<div class="rpg-card page-seo-card">
+        <h2>❓ 年収${gross.toLocaleString()}万円のふるさと納税に関するよくある質問</h2>
+        ${faqObj.mainEntity.map(q => `<div class="faq-item"><h3>Q. ${escHtml(q.name)}</h3><p>${escHtml(q.acceptedAnswer.text)}</p></div>`).join('')}
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-top:12px;">関連：<a href="/tax/${gross}man/">年収${gross.toLocaleString()}万円の手取り・税金内訳を見る</a></p>
+      </div>${buildFurusatoLinksHtml(gross)}`;
+
+  renderPage({
+    outPath: `furusato/${gross}man/index.html`,
+    initialView: 'furusato',
+    bodyAttrs: ` data-initial-view="furusato" data-preset-furusato-gross="${gross}"`,
+    headMeta: buildHeadMeta({
+      title,
+      desc,
+      canonical,
+      ogTitle: `年収${gross.toLocaleString()}万円のふるさと納税上限は約${limitYen.toLocaleString()}円｜現実直視RPG`,
+      ogDesc: desc,
+      ogImage: `${SITE_URL}/assets/ogp-tax.jpg?v=2`
+    }),
+    extraHead: `  <script type="application/ld+json">\n  ${JSON.stringify(faqObj)}\n  </script>`,
+    heroByView: { furusato: heroHtml },
+    seoByView: { furusato: seoHtml }
+  });
+  addSitemap(`/furusato/${gross}man/`, '0.8');
+}
+
+// =========================================================================
+// 2.7 プログラムSEO：借入額別・住宅ローン返済＆金利上昇ページ (10ページ)
+// =========================================================================
+for (const loan of MORTGAGE_TIERS) {
+  const m = calcMortgageStatic(loan, 35, 0.6);
+  const canonical = `${SITE_URL}/mortgage/${loan}man/`;
+  const title = `住宅ローン${loan.toLocaleString()}万円の月々返済額はいくら？35年・金利上昇シミュレーション【現実直視RPG】`;
+  const desc = `住宅ローン${loan.toLocaleString()}万円を35年・金利0.6%で借りた場合の月々返済額は約${m.mBase.toLocaleString()}円（無理のない世帯年収目安${m.recIncomeMan.toLocaleString()}万円〜）。金利+1.0%で月${m.mUp10.toLocaleString()}円（総返済+${m.diff10Man.toLocaleString()}万円）に増加。`;
+
+  const faqObj = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: `住宅ローン${loan.toLocaleString()}万円（35年・金利0.6%）の月々返済額はいくらですか？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `元利均等返済・35年・変動金利0.6%の場合、月々の返済額は約${m.mBase.toLocaleString()}円、総返済額は約${m.totalBaseMan.toLocaleString()}万円が目安です。返済負担率20%以内を保つ世帯年収目安は約${m.recIncomeMan.toLocaleString()}万円です。`
+        }
+      },
+      {
+        '@type': 'Question',
+        name: `住宅ローン${loan.toLocaleString()}万円で金利が1.0%〜1.5%上がるとどうなりますか？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `金利が+1.0%（1.6%）になると月々返済は約${m.mUp10.toLocaleString()}円（総返済+${m.diff10Man.toLocaleString()}万円）、+1.5%（2.1%）になると月々返済は約${m.mUp15.toLocaleString()}円（総返済+${m.diff15Man.toLocaleString()}万円）へ増加します。`
+        }
+      },
+      {
+        '@type': 'Question',
+        name: `住宅ローン${loan.toLocaleString()}万円の金利上昇リスクに備える方法は？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `金利+1.0%〜1.5%上昇時の返済額を事前にシミュレーションして家計の余力を確保するほか、複数銀行の借り換え比較や一部繰上返済用の資産運用（新NISA等）で防衛するのが有効です。`
+        }
+      }
+    ]
+  };
+
+  const heroHtml = `<div class="rpg-card" style="margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.45);">
+        <span class="tag tag-gold" style="margin-bottom:8px;">借入額別・住宅ローン耐久診断（35年・基準金利0.6%）</span>
+        <h1 class="pixel-title" style="margin:0 0 8px; font-size:1.35rem; color:var(--gold);">🏠 住宅ローン${loan.toLocaleString()}万円の月々返済＆金利上昇シミュレーション</h1>
+        <p style="margin:0 0 12px; font-size:0.88rem; color:var(--text-secondary);">借入額${loan.toLocaleString()}万円を初期セット済み。返済年数・現在金利・世帯年収を動かして、金利上昇時の家計耐久HPをリアルタイム検証できます。</p>
+        <div class="seo-stat-grid">
+          <div class="seo-stat-card"><div class="label">月々返済（0.6%・35年）</div><div class="val">約${m.mBase.toLocaleString()}円</div></div>
+          <div class="seo-stat-card"><div class="label">金利+1.0%時の月々</div><div class="val" style="color:var(--crimson);">約${m.mUp10.toLocaleString()}円</div></div>
+          <div class="seo-stat-card"><div class="label">+1.0%時の総返済増</div><div class="val" style="color:var(--crimson);">+${m.diff10Man.toLocaleString()}万円</div></div>
+          <div class="seo-stat-card"><div class="label">ゆとり世帯年収目安</div><div class="val" style="color:var(--emerald);">約${m.recIncomeMan.toLocaleString()}万円〜</div></div>
+        </div>
+      </div>`;
+
+  const seoHtml = `<div class="rpg-card page-seo-card">
+        <h2>❓ 住宅ローン${loan.toLocaleString()}万円に関するよくある質問</h2>
+        ${faqObj.mainEntity.map(q => `<div class="faq-item"><h3>Q. ${escHtml(q.name)}</h3><p>${escHtml(q.acceptedAnswer.text)}</p></div>`).join('')}
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-top:12px;">※元利均等返済・ボーナス払いなし・諸費用別の概算モデルです。実際の返済額は金融機関の審査・金利適用条件により異なります。</p>
+      </div>${buildMortgageLinksHtml(loan)}`;
+
+  renderPage({
+    outPath: `mortgage/${loan}man/index.html`,
+    initialView: 'mortgage',
+    bodyAttrs: ` data-initial-view="mortgage" data-preset-mortgage-loan="${loan}"`,
+    headMeta: buildHeadMeta({
+      title,
+      desc,
+      canonical,
+      ogTitle: `住宅ローン${loan.toLocaleString()}万円の月々返済は約${m.mBase.toLocaleString()}円｜金利上昇シミュレーター`,
+      ogDesc: desc,
+      ogImage: `${SITE_URL}/assets/ogp-mortgage.jpg?v=2`
+    }),
+    extraHead: `  <script type="application/ld+json">\n  ${JSON.stringify(faqObj)}\n  </script>`,
+    heroByView: { mortgage: heroHtml },
+    seoByView: { mortgage: seoHtml }
+  });
+  addSitemap(`/mortgage/${loan}man/`, '0.8');
 }
 
 // =========================================================================
