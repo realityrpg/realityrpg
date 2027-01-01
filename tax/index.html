@@ -20,16 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=6">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "現実直視RPG",
-    "alternateName": ["お金RPG", "okanerpg"],
-    "url": "https://okanerpg.com/"
-  }
-  </script>
+  <link rel="stylesheet" href="/assets/style.css?v=7">
+
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -60,8 +52,8 @@
         <span>現実直視RPG</span>
       </a>
       <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-        <button id="sfx-toggle-btn" class="sfx-btn" onclick="RealityApp.toggleSfx()" aria-label="8bit効果音切替">🔇 音OFF</button>
-        <button class="mobile-menu-btn" onclick="RealityApp.toggleMobileMenu()" aria-label="メニューを開く">☰ メニュー</button>
+        <button type="button" id="sfx-toggle-btn" class="sfx-btn" onclick="RealityApp.toggleSfx()" aria-label="8bit効果音切替">🔇 音OFF</button>
+        <button type="button" class="mobile-menu-btn" onclick="RealityApp.toggleMobileMenu()" aria-label="メニューを開く" aria-expanded="false" aria-controls="nav-links">☰ メニュー</button>
       </div>
       <nav id="nav-links" class="nav-links" aria-label="メインナビゲーション">
         <a href="/" class="nav-btn active" data-view="home" onclick="RealityApp.navigate('home'); return false;">ホーム</a>
@@ -430,7 +422,7 @@
           </div>
 
           <div style="margin-top:14px;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="RealityApp.navigate('tax')">💸 この年収の手取り内訳を見る</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="RealityApp.jumpToTaxFromFurusato()">💸 この年収の手取り内訳を見る</button>
           </div>
         </div>
 
@@ -875,11 +867,12 @@
 
     <!-- ==================== PRIVACY POLICY VIEW (ADSENSE / AFFILIATE COMPLIANCE) ==================== -->
     <section id="view-privacy" class="view-section">
+
       <h2 class="section-heading">🔒 プライバシーポリシー・広告配信・免責事項</h2>
       <div class="rpg-card legal-doc">
         <h3>1. 入力データおよび個人情報の取り扱い</h3>
         <p>
-          「現実直視RPG」（以下「当サイト」）でユーザーが入力した年収・家計・ローン条件などの数値データは、すべてご利用のブラウザ内でのみ計算処理され、当サイトのサーバーへ送信・保存されることはありません。ゲームの進行状況（攻略済みクエスト等）はブラウザのローカルストレージ（localStorage）にのみ保存されます。
+          「現実直視RPG」（以下「当サイト」）でユーザーが入力した年収・家計・ローン条件などの数値データは、すべてご利用のブラウザ内でのみ計算処理され、当サイトのサーバーへ送信・保存されることはありません。ゲームの進行状況（攻略済みクエスト等）、任意で保存した冒険者プロフィールおよび各診断の最新スナップショットは、ご利用端末のブラウザのローカルストレージ（localStorage）にのみ保存され、ブラウザの設定からいつでも削除できます。
         </p>
 
         <h3>2. 広告配信（Google AdSense）について</h3>
@@ -892,15 +885,12 @@
 
         <h3>3. アフィリエイトプログラム（PR表記）について</h3>
         <p>
-          当サイトは、A8.net・バリューコマース等のアフィリエイトサービスプロバイダ（ASP）および Amazonアソシエイト・プログラムに参加しており、適格販売およびサービス申し込みにより紹介料を得る場合があります。アフィリエイト広告を含むリンクおよびセクションには「PR」と明記しています。
-        </p>
-        <p>
-          <strong>Amazonのアソシエイトとして、現実直視RPGは適格販売により収入を得ています。</strong>
+          当サイトは、A8.net・バリューコマース等のアフィリエイトサービスプロバイダ（ASP）および Amazonアソシエイト・プログラム等の紹介制度を利用する場合があります。アフィリエイト広告を含むリンクおよびセクションには「PR」と明記しています。
         </p>
 
         <h3>3-2. アクセス解析ツールについて</h3>
         <p>
-          当サイトでは、サイトの利用状況を把握するためにアクセス解析ツール（Cloudflare Web Analytics 等）を利用する場合があります。これらのツールは Cookie 等を使用して匿名のトラフィックデータを収集しますが、個人を特定する情報は含まれません。
+          当サイトでは、サイトの利用状況把握・品質改善のためにアクセス解析ツール（Google アナリティクス 4・Microsoft Clarity・Cloudflare Web Analytics 等）を利用する場合があります。これらのツールは Cookie 等を使用して匿名のトラフィックデータや操作イベントを収集しますが、個人を特定する情報や入力された家計の生数値は送信されません。ブラウザの Cookie 無効化設定や <a href="https://tools.google.com/dlpage/gaoptout?hl=ja" target="_blank" rel="noopener noreferrer">Google アナリティクス オプトアウト アドオン</a> により収集を拒否できます。
         </p>
 
         <h3>4. 免責事項</h3>
@@ -926,11 +916,12 @@
 
     <!-- ==================== ABOUT & CONTACT VIEW ==================== -->
     <section id="view-about" class="view-section">
+
       <h2 class="section-heading">ℹ️ 運営者情報・お問い合わせ</h2>
       <div class="rpg-card legal-doc">
         <h3>サイトコンセプト</h3>
         <p>
-          「現実直視RPG」は、日本の公的統計データ（国税庁・総務省・厚労省・文科省など）をもとに、手取り・住宅ローン・固定費・老後資金・教育費・47都道府県別の生活コストをRPG形式で楽しく可視化する無料マネーシミュレーションサイトです。
+          「現実直視RPG」は、日本の公的統計データ（国税庁・総務省・厚労省・文科省など）をもとに、手取り・ふるさと納税・住宅ローン・固定費・老後資金・教育費・47都道府県別の生活コストをRPG形式で楽しく可視化する無料マネーシミュレーションサイトです。
         </p>
 
         <h3>運営者情報</h3>
@@ -942,7 +933,8 @@
 
         <h3>お問い合わせ</h3>
         <p id="about-contact-area">
-          サイトの不具合報告、掲載データのご指摘、広告掲載に関するお問い合わせは、以下の窓口よりご連絡ください。
+          サイトの不具合報告、掲載データのご指摘、広告掲載に関するお問い合わせは、以下の窓口よりご連絡ください。<br><br>
+          <a class="btn btn-cyan btn-sm" href="https://docs.google.com/forms/d/e/1FAIpQLSdF7BLHEbeEM3_n72hwdx_g8uHRDB4mzcT9I2f7Gpu80Qld1A/viewform" target="_blank" rel="noopener noreferrer">📩 お問い合わせフォームを開く</a>
         </p>
       </div>
     </section>
@@ -991,8 +983,8 @@
         <a href="/#report" onclick="RealityApp.navigate('report'); return false;">総合戦闘力レポート</a>
         <a href="/#shop" onclick="RealityApp.navigate('shop'); return false;">現実の武器屋</a>
         <a href="/#codex" onclick="RealityApp.navigate('codex'); return false;">公的統計データ図鑑</a>
-        <a href="/#privacy" onclick="RealityApp.navigate('privacy'); return false;">プライバシーポリシー・広告について</a>
-        <a href="/#about" onclick="RealityApp.navigate('about'); return false;">運営者情報・お問い合わせ</a>
+        <a href="/privacy/" onclick="RealityApp.navigate('privacy'); return false;">プライバシーポリシー・広告について</a>
+        <a href="/about/" onclick="RealityApp.navigate('about'); return false;">運営者情報・お問い合わせ</a>
       </div>
       <div>
         ※本サイトのシミュレーション結果は政府統計に基づく概算モデルであり、将来の運用成果や家計収支を保証するものではありません。
@@ -1001,9 +993,9 @@
     </div>
   </footer>
 
-  <script src="/assets/ads-config.js?v=6" defer></script>
-  <script src="/assets/stats-data.js?v=6" defer></script>
-  <script src="/assets/world-life.js?v=6" defer></script>
-  <script src="/assets/app.js?v=6" defer></script>
+  <script src="/assets/ads-config.js?v=7" defer></script>
+  <script src="/assets/stats-data.js?v=7" defer></script>
+  <script src="/assets/world-life.js?v=7" defer></script>
+  <script src="/assets/app.js?v=7" defer></script>
 </body>
 </html>

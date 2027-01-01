@@ -19,8 +19,8 @@ window.RealityApp = (() => {
     report: '/#report',
     shop: '/#shop',
     codex: '/#codex',
-    privacy: '/#privacy',
-    about: '/#about'
+    privacy: '/privacy/',
+    about: '/about/'
   };
 
   const VIEW_TITLE_MAP = {
@@ -115,10 +115,39 @@ window.RealityApp = (() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (_) {}
   }
 
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizePrefName(raw) {
+    const str = String(raw || '').trim();
+    const regions = (window.REALITY_STATS && window.REALITY_STATS.regions) || [];
+    if (regions.some(r => r.name === str)) return str;
+    return '東京都';
+  }
+
   function loadProfile() {
     try {
       const raw = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}');
-      if (raw && typeof raw === 'object' && raw.age) return raw;
+      if (raw && typeof raw === 'object' && !Array.isArray(raw) && raw.saved) {
+        const age = Number(raw.age);
+        const gross = Number(raw.gross);
+        const kids = Number(raw.kids);
+        const asset = Number(raw.asset);
+        return {
+          age: Number.isFinite(age) ? Math.min(64, Math.max(20, Math.round(age))) : 35,
+          gross: Number.isFinite(gross) ? Math.min(2000, Math.max(200, Math.round(gross))) : 500,
+          pref: typeof raw.pref === 'string' && raw.pref.length <= 10 ? raw.pref : '東京都',
+          kids: Number.isFinite(kids) ? Math.min(4, Math.max(0, Math.round(kids))) : 1,
+          asset: Number.isFinite(asset) ? Math.min(3000, Math.max(0, Math.round(asset))) : 300,
+          saved: true
+        };
+      }
     } catch (_) {}
     return { age: 35, gross: 500, pref: '東京都', kids: 1, asset: 300, saved: false };
   }
@@ -131,7 +160,7 @@ window.RealityApp = (() => {
   function loadSnapshots() {
     try {
       const raw = JSON.parse(localStorage.getItem(SNAPSHOT_KEY) || '{}');
-      if (raw && typeof raw === 'object') return raw;
+      if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
     } catch (_) {}
     return {};
   }
@@ -161,6 +190,7 @@ window.RealityApp = (() => {
       'ポイ活と節約の放浪騎士',
       '家計防衛ナイト（対策スキル習得）',
       '統計の賢者（政府データを使いこなす）',
+      'ふるさと納税マスター（節税の達人）',
       'インフレに抗う資産戦士',
       '現実直視マスター（ほぼ制覇！）',
       '資本主義のバグを見抜いた伝説の賢者'
@@ -198,6 +228,8 @@ window.RealityApp = (() => {
     if (path.startsWith('/fixed')) return 'fixed';
     if (path.startsWith('/retirement')) return 'retirement';
     if (path.startsWith('/education')) return 'education';
+    if (path.startsWith('/privacy')) return 'privacy';
+    if (path.startsWith('/about')) return 'about';
     const pageDefaultView = (document.body && document.body.dataset && document.body.dataset.initialView) || '';
     if (pageDefaultView && document.getElementById(`view-${pageDefaultView}`)) return pageDefaultView;
     return 'home';
@@ -317,14 +349,72 @@ window.RealityApp = (() => {
     if (el) {
       el.value = val;
       playSfx('click');
-      if (fnName === 'calcTax') calcTax();
+      if (typeof fnName === 'function') fnName();
+      else if (fnName === 'calcTax') calcTax();
+      else if (fnName === 'calcFurusato') calcFurusato();
       else if (fnName === 'calcRetirement') calcRetirement();
     }
   }
 
   function toggleMobileMenu() {
     const navLinks = document.getElementById('nav-links');
-    if (navLinks) navLinks.classList.toggle('open');
+    if (navLinks) {
+      const open = navLinks.classList.toggle('open');
+      const btn = document.querySelector('.mobile-menu-btn');
+      if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+  }
+
+  function computeFurusatoLimit({ gross, familyType = 'single', idecoMonthly = 0, otherDed = 0 }) {
+    const salaryDed = gross <= 162.5 ? 55
+      : gross <= 180 ? gross * 0.4 - 10
+      : gross <= 360 ? gross * 0.3 + 8
+      : gross <= 660 ? gross * 0.2 + 44
+      : gross <= 850 ? gross * 0.1 + 110
+      : 195;
+    const totalIncome = Math.max(0, gross - salaryDed);
+    const shaho = Math.min(180, gross * 0.148);
+
+    // 配偶者控除の所得制限（合計所得900万超で逓減、1,000万超で0）
+    let spouseInc = 38, spouseRes = 33;
+    if (totalIncome > 1000) { spouseInc = 0; spouseRes = 0; }
+    else if (totalIncome > 950) { spouseInc = 13; spouseRes = 11; }
+    else if (totalIncome > 900) { spouseInc = 26; spouseRes = 22; }
+
+    const familyDedMap = {
+      single: { inc: 48, res: 43, label: '独身・共働き' },
+      spouse: { inc: 48 + spouseInc, res: 43 + spouseRes, label: '夫婦（配偶者控除あり）' },
+      hs1: { inc: 48 + 38, res: 43 + 33, label: '共働き＋高校生1人' },
+      uni1: { inc: 48 + 63, res: 43 + 45, label: '共働き＋大学生1人' },
+      spouse_hs1: { inc: 48 + spouseInc + 38, res: 43 + spouseRes + 33, label: '夫婦＋高校生1人' },
+      spouse_uni1: { inc: 48 + spouseInc + 63, res: 43 + spouseRes + 45, label: '夫婦＋大学生1人' },
+      spouse_hs1_uni1: { inc: 48 + spouseInc + 101, res: 43 + spouseRes + 78, label: '夫婦＋高校生1人＋大学生1人' }
+    };
+    const fDed = familyDedMap[familyType] || familyDedMap.single;
+    const idecoYearMan = (idecoMonthly * 12) / 10000;
+
+    const taxableInc = Math.max(0, gross - salaryDed - shaho - fDed.inc - idecoYearMan - otherDed);
+    const taxableRes = Math.max(0, gross - salaryDed - shaho - fDed.res - idecoYearMan - otherDed);
+
+    let baseRate = 0.0;
+    if (taxableInc > 1800) baseRate = 0.40;
+    else if (taxableInc > 900) baseRate = 0.33;
+    else if (taxableInc > 695) baseRate = 0.23;
+    else if (taxableInc > 330) baseRate = 0.20;
+    else if (taxableInc > 195) baseRate = 0.10;
+    else if (taxableInc > 0) baseRate = 0.05;
+    const marginalRate = baseRate * 1.021;
+
+    const resTaxYen = taxableRes * 10000 * 0.10;
+    if (resTaxYen <= 0) {
+      return { limitYen: 0, safeLimitYen: 0, giftValueYen: 0, netProfitYen: 0, label: fDed.label, nonTaxable: true };
+    }
+    const rawLimit = Math.floor((resTaxYen * 0.2) / (0.9 - marginalRate) + 2000);
+    const limitYen = rawLimit <= 2000 ? 0 : Math.floor(rawLimit / 1000) * 1000;
+    const safeLimitYen = limitYen <= 2000 ? 0 : Math.max(2000, Math.floor((limitYen * 0.9) / 1000) * 1000);
+    const giftValueYen = Math.round(limitYen * 0.3);
+    const netProfitYen = Math.max(0, giftValueYen - 2000);
+    return { limitYen, safeLimitYen, giftValueYen, netProfitYen, label: fDed.label, nonTaxable: limitYen === 0 };
   }
 
   function triggerShake(elId) {
@@ -419,7 +509,7 @@ window.RealityApp = (() => {
     if (showMain && mainOffer && altOffer) {
       el.innerHTML = `
         <div class="offer-compare-wrap">
-          <div class="offer-compare-title">🎯 あなたの診断結果から導き出した「2つの現実攻略ルート」</div>
+          <div class="offer-compare-title">🎯 あなたの診断結果から導き出した「2つの現実攻略ルート」（PR含む）</div>
           <div class="offer-compare-grid">
             ${renderOfferCard(mainOffer, { headline: customHeadline, dynamicMetric, isUrgent: false, choiceLabel: 'おすすめA', contextQuest: questTag })}
             ${renderOfferCard(altOffer, {
@@ -510,11 +600,11 @@ window.RealityApp = (() => {
   // =========================
   // 💸 手取りの現実（天引きスライム診断）
   // =========================
-  function calcTax() {
+  function calcTax(silent = false) {
     const gross = Number(document.getElementById('t-gross').value);
     document.getElementById('t-gross-val').textContent = `${gross.toLocaleString()}万円`;
 
-    const shaho = Math.min(135, Math.round(gross * 0.148));
+    const shaho = Math.min(180, Math.round(gross * 0.148));
     const salaryDed = gross <= 162.5 ? 55 : gross <= 360 ? gross * 0.3 + 8 : gross <= 660 ? gross * 0.2 + 44 : gross <= 850 ? gross * 0.1 + 110 : 195;
     const taxable = Math.max(0, gross - shaho - salaryDed - 48);
     let incomeTax = 0;
@@ -523,22 +613,24 @@ window.RealityApp = (() => {
     else if (taxable <= 695) incomeTax = taxable * 0.20 - 42.75;
     else if (taxable <= 900) incomeTax = taxable * 0.23 - 63.6;
     else incomeTax = taxable * 0.33 - 153.6;
-    incomeTax = Math.max(0, Math.round(incomeTax));
-    const residentTax = Math.max(0, Math.round(taxable * 0.10));
+    incomeTax = Math.max(0, Math.round(incomeTax * 1.021));
+    const residentTax = Math.max(0, Math.round(Math.max(0, gross - shaho - salaryDed - 43) * 0.10));
+
+    const fuRes = computeFurusatoLimit({ gross, familyType: 'single', idecoMonthly: 0, otherDed: 0 });
+    const furusatoLimitMan = Math.round((fuRes.limitYen / 10000) * 10) / 10;
+    const marginalTaxRate = taxable > 900 ? 0.43 : taxable > 695 ? 0.33 : taxable > 330 ? 0.30 : taxable > 195 ? 0.20 : 0.15;
+    const idecoAnnualSave = Math.round(27.6 * marginalTaxRate * 10) / 10;
 
     let totalTax = shaho + incomeTax + residentTax;
     const sk = activeSkills.tax;
     let saved = 0;
-    if (sk.has('ideco')) saved += Math.round(Math.min(27.6, gross * 0.03) * 0.25);
-    if (sk.has('furusato')) saved += Math.round(Math.min(15, gross * 0.012));
-    totalTax = Math.max(0, totalTax - saved);
+    if (sk.has('ideco')) saved += Math.round(idecoAnnualSave);
+    if (sk.has('furusato')) saved += Math.round(fuRes.netProfitYen / 10000 * 10) / 10;
+    const displayTax = Math.max(0, Math.round(totalTax - (sk.has('ideco') ? idecoAnnualSave : 0)));
 
-    const net = Math.max(0, gross - totalTax);
+    const net = Math.max(0, Math.round(gross - displayTax + (sk.has('furusato') ? fuRes.netProfitYen / 10000 : 0)));
     const takeHomePct = Math.round((net / Math.max(1, gross)) * 100);
     const monthlyNet = Math.round((net * 10000) / 12);
-
-    const furusatoLimit = Math.max(1.5, Math.round((residentTax * 0.24 + 0.4) * 10) / 10);
-    const idecoAnnualSave = Math.round(27.6 * (taxable > 330 ? 0.30 : taxable > 195 ? 0.20 : 0.15) * 10) / 10;
 
     document.getElementById('t-hp-text').textContent = `手取り率 ${takeHomePct}%`;
     const bar = document.getElementById('t-hp-bar');
@@ -551,17 +643,17 @@ window.RealityApp = (() => {
     document.getElementById('t-tax').textContent = `-${(incomeTax + residentTax).toLocaleString()}万円`;
 
     document.getElementById('t-title').textContent = takeHomePct <= 72 ? '国庫を支える納税の聖騎士（手取りに泣く）' : takeHomePct <= 78 ? '天引きスライムに削られる現役戦士' : '手取り率を死守する堅実市民';
-    document.getElementById('t-dialogue').textContent = `▶ 天引きスライムの先制攻撃！あなたの額面 ${gross}万円から年間 ${totalTax}万円（月約${Math.round(totalTax * 10000 / 12).toLocaleString()}円）を容赦なく吸収した！${saved > 0 ? `（節税魔法で年約+${saved}万円を奪還中！）` : '事業主負担社保や消費税を含めると実質「五公五民」…下の節税スキルで反撃せよ！'}`;
+    document.getElementById('t-dialogue').textContent = `▶ 天引きスライムの先制攻撃！あなたの額面 ${gross}万円から年間 ${displayTax}万円（月約${Math.round(displayTax * 10000 / 12).toLocaleString()}円）を容赦なく吸収した！${saved > 0 ? `（節税＆返礼品魔法で年約+${saved}万円相当を奪還中！）` : '事業主負担社保や消費税を含めると実質「五公五民」…下の節税スキルで反撃せよ！'}`;
 
-    updateMobileHud('🫠', takeHomePct, `手取り ${net}万`);
+    if (!silent) updateMobileHud('🫠', takeHomePct, `手取り ${net}万`);
     saveSnapshot('tax', {
       hp: takeHomePct,
       gross,
       net,
-      totalTax,
-      furusatoLimit,
+      totalTax: displayTax,
+      furusatoLimit: furusatoLimitMan,
       idecoAnnualSave,
-      potentialYearlySave: Math.round((furusatoLimit * 0.3 + idecoAnnualSave) * 10) / 10
+      potentialYearlySave: Math.round(((fuRes.netProfitYen / 10000) + idecoAnnualSave) * 10) / 10
     });
 
     const taxOfferKey = sk.has('furusato') ? 'furusato' : (sk.has('ideco') ? 'nisa_account' : 'furusato');
@@ -570,10 +662,10 @@ window.RealityApp = (() => {
       contextQuest: 'tax',
       showMain: true,
       urgentFp: takeHomePct < 72,
-      dynamicMetric: `💡 年収${gross}万円の試算：ふるさと納税 上限目安 約${furusatoLimit}万円（返礼品 約${Math.round(furusatoLimit * 3000).toLocaleString()}円相当）`,
+      dynamicMetric: `💡 年収${gross}万円の試算：ふるさと納税 上限目安 約${fuRes.limitYen.toLocaleString()}円（返礼品 約${fuRes.giftValueYen.toLocaleString()}円相当）`,
       altDynamicMetric: `💡 iDeCo満額併用なら毎年 約${idecoAnnualSave}万円の節税ポテンシャル`,
       customHeadline: taxOfferKey === 'furusato'
-        ? `年間 ${totalTax}万円の天引きに対抗！まずは実質2,000円で返礼品を奪還できる「ふるさと納税」から現実で装備しよう。`
+        ? `年間 ${displayTax}万円の天引きに対抗！まずは実質2,000円で返礼品を奪還できる「ふるさと納税」から現実で装備しよう。`
         : `iDeCo・非課税スキル発動中！手取り防衛と将来の資産形成を同時に進めるネット証券を装備しよう。`
     });
   }
@@ -850,7 +942,7 @@ window.RealityApp = (() => {
   // =========================
   // 4. 老後資金ダンジョン（高DPI Canvas対応）
   // =========================
-  function calcRetirement() {
+  function calcRetirement(silent = false) {
     const age = Number(document.getElementById('r-age').value);
     const asset = Number(document.getElementById('r-asset').value);
     const monthly = Number(document.getElementById('r-monthly').value);
@@ -869,15 +961,23 @@ window.RealityApp = (() => {
       points.push({ age: a, val: Math.round(bal) });
       if (a === 65) at65 = Math.round(bal);
       if (a === 90) at90 = Math.round(bal);
-      if (bal < 0 && zeroAge === null) zeroAge = a;
-      bal = a < 65 ? bal * (1 + yieldPct) + monthly * 12 : bal * (1 + yieldPct * 0.5) - withdraw * 12;
+      if (a >= 65 && bal <= 0 && zeroAge === null) zeroAge = a;
+      if (a < 65) {
+        bal = (bal > 0 ? bal * (1 + yieldPct) : bal) + monthly * 12;
+      } else {
+        bal = (bal > 0 ? bal * (1 + yieldPct * 0.5) : bal) - withdraw * 12;
+      }
     }
 
     let extraBal = asset;
-    for (let a = age; a < 65; a++) extraBal = extraBal * (1 + yieldPct) + (monthly + 2) * 12;
+    for (let a = age; a < 65; a++) extraBal = (extraBal > 0 ? extraBal * (1 + yieldPct) : extraBal) + (monthly + 2) * 12;
     const extraAt65Man = Math.max(0, Math.round(extraBal - at65));
 
-    const hp = zeroAge === null ? 90 : zeroAge >= 90 ? 75 : Math.max(0, Math.min(70, Math.round((zeroAge - 65) * 2.5)));
+    const hp = (zeroAge === null && at90 > 0)
+      ? 90
+      : zeroAge === null
+        ? 45
+        : Math.max(5, Math.min(82, Math.round((zeroAge - 65) * 2.7)));
     document.getElementById('r-hp-text').textContent = `${hp} / 100`;
     const bar = document.getElementById('r-hp-bar');
     bar.style.width = `${hp}%`;
@@ -885,28 +985,30 @@ window.RealityApp = (() => {
 
     document.getElementById('r-at65').textContent = `${at65.toLocaleString()}万円`;
     document.getElementById('r-at90').textContent = `${at90.toLocaleString()}万円`;
-    document.getElementById('r-zero-age').textContent = zeroAge === null ? '95歳でも残る' : `${zeroAge}歳ごろ`;
+    document.getElementById('r-zero-age').textContent = (zeroAge === null && at90 > 0) ? '95歳でも残る' : `${zeroAge ?? 65}歳ごろ`;
 
     document.getElementById('r-title').textContent = hp >= 75 ? '老後2000万の虚無を完全攻略' : hp >= 40 ? '老後サバイバー（要対策）' : '老後破綻ルート突入中（危険）';
-    document.getElementById('r-dialogue').textContent = zeroAge === null
+    document.getElementById('r-dialogue').textContent = (zeroAge === null && at90 > 0)
       ? `▶ 予言の書：95歳時点でも資産が残る盤石の布陣！長寿リスクを完全に攻略している。`
-      : `▶ 予言の書が光った…「あなたは ${zeroAge}歳で 貯金0円になる」。平均寿命までまだ残っているのにどうする！？`;
+      : `▶ 予言の書が光った…「あなたは ${zeroAge ?? 65}歳で 貯金0円になる」。平均寿命までまだ残っているのにどうする！？`;
 
     drawRetirementChart(points);
-    markQuestCleared('retirement');
-    updateMobileHud('🕳️', hp, zeroAge === null ? '95歳OK' : `${zeroAge}歳枯渇`);
-    saveSnapshot('retirement', { hp, age, at65, at90, zeroAge, extraAt65Man });
+    if (!silent) {
+      markQuestCleared('retirement');
+      updateMobileHud('🕳️', hp, (zeroAge === null && at90 > 0) ? '95歳OK' : `${zeroAge ?? 65}歳枯渇`);
+    }
+    saveSnapshot('retirement', { hp, age, at65, at90, zeroAge: (zeroAge === null && at90 > 0) ? null : (zeroAge ?? 65), extraAt65Man });
 
     renderActionPanel('r-action-panel', {
-      offerKey: zeroAge === null ? 'nisa_account' : 'fp_consult',
+      offerKey: (zeroAge === null && at90 > 0) ? 'nisa_account' : 'fp_consult',
       contextQuest: 'retirement',
-      dynamicMetric: zeroAge === null
+      dynamicMetric: (zeroAge === null && at90 > 0)
         ? `💡 あなたの試算：65歳時点 ${at65.toLocaleString()}万円 ／ 積立+2万/月でさらに +${extraAt65Man.toLocaleString()}万円`
-        : `💡 あなたの試算：${zeroAge}歳で資金枯渇予測 ／ 積立+2万/月なら65歳資産 +${extraAt65Man.toLocaleString()}万円`,
+        : `💡 あなたの試算：${zeroAge ?? 65}歳で資金枯渇予測 ／ 積立+2万/月なら65歳資産 +${extraAt65Man.toLocaleString()}万円`,
       altDynamicMetric: `💡 65歳時点の資産 ${at65.toLocaleString()}万円を非課税枠で効率化`,
-      customHeadline: zeroAge === null
+      customHeadline: (zeroAge === null && at90 > 0)
         ? `盤石な老後プラン！新NISAの非課税枠を最大限に活用してさらに盤石にしよう。`
-        : `${zeroAge}歳での資金枯渇を回避せよ！無料FP相談であなた専用の老後ライフプラン表を作成しよう。`,
+        : `${zeroAge ?? 65}歳での資金枯渇を回避せよ！無料FP相談であなた専用の老後ライフプラン表を作成しよう。`,
       urgentFp: hp < 40
     });
   }
@@ -953,7 +1055,7 @@ window.RealityApp = (() => {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '11px JetBrains Mono, monospace';
     ctx.fillText(`${maxV.toLocaleString()}万`, 4, padT + 6);
-    ctx.fillText('0万', 22, zeroY + 4);
+    if (Math.abs(zeroY - padT) > 16) ctx.fillText('0万', 22, zeroY + 4);
     ctx.fillText(`${points[0].age}歳`, padL, h - 8);
     const idx65 = points.findIndex(p => p.age === 65);
     if (idx65 >= 0) ctx.fillText('65歳', toX(idx65), h - 8);
@@ -963,7 +1065,7 @@ window.RealityApp = (() => {
   // =========================
   // 5. 子育て・教育費クエスト
   // =========================
-  function calcEducation() {
+  function calcEducation(silent = false) {
     const kids = Number(document.getElementById('e-kids').value);
     const k = document.getElementById('e-kinder').value === 'private' ? 165 : 53;
     const elem = document.getElementById('e-elem').value === 'private' ? 999 : 211;
@@ -977,7 +1079,9 @@ window.RealityApp = (() => {
     const perKid = k + elem + mid + high + uni + away;
     const total = perKid * kids;
     const monthlySave = Math.round((total * 10000) / (18 * 12));
-    const netEduNeed = Math.max(0, total - 234 * kids);
+    // 拡充後児童手当目安：第1〜2子 約234万円/人、第3子以降は月3万円（約648万円/人）
+    const allowanceTotal = kids <= 2 ? kids * 234 : (2 * 234 + (kids - 2) * 648);
+    const netEduNeed = Math.max(0, total - allowanceTotal);
 
     const hp = Math.max(10, Math.min(100, Math.round(105 - total / 48)));
     document.getElementById('e-hp-text').textContent = `${hp} / 100`;
@@ -990,9 +1094,11 @@ window.RealityApp = (() => {
     document.getElementById('e-monthly-need').textContent = `${monthlySave.toLocaleString()}円/月`;
 
     document.getElementById('e-title').textContent = total > 2500 ? '学費のために生きるATM勇者' : total > 1400 ? 'バランス進路の保護者勇者' : '公立中心の堅実育成ルート';
-    document.getElementById('e-dialogue').textContent = `▶ 教育費ドラゴンのブレス！子ども ${kids}人の推定総額は ${total.toLocaleString()}万円（月${monthlySave.toLocaleString()}円ペース）。児童手当（約234万円/人）と新NISAで迎撃せよ！`;
-    markQuestCleared('education');
-    updateMobileHud('🐉', hp, `総額 ${total}万`);
+    document.getElementById('e-dialogue').textContent = `▶ 教育費ドラゴンのブレス！子ども ${kids}人の推定総額は ${total.toLocaleString()}万円（月${monthlySave.toLocaleString()}円ペース）。児童手当（計約${allowanceTotal.toLocaleString()}万円目安）と新NISAで迎撃せよ！`;
+    if (!silent) {
+      markQuestCleared('education');
+      updateMobileHud('🐉', hp, `総額 ${total}万`);
+    }
     saveSnapshot('education', { hp, kids, total, monthlySave, netEduNeed });
 
     renderActionPanel('e-action-panel', {
@@ -1008,7 +1114,7 @@ window.RealityApp = (() => {
   // =========================
   // 6. 🎁 ふるさと納税・上限ダンジョン（総務省計算式モデル）
   // =========================
-  function calcFurusato() {
+  function calcFurusato(silent = false) {
     const grossEl = document.getElementById('fu-gross');
     if (!grossEl) return;
     const gross = Number(grossEl.value);
@@ -1023,82 +1129,64 @@ window.RealityApp = (() => {
     if (idecoValEl) idecoValEl.textContent = `${idecoMonthly.toLocaleString()}円/月`;
     if (otherValEl) otherValEl.textContent = `${otherDed.toLocaleString()}万円`;
 
-    const salaryDed = gross <= 162.5 ? 55
-      : gross <= 180 ? gross * 0.4 - 10
-      : gross <= 360 ? gross * 0.3 + 8
-      : gross <= 660 ? gross * 0.2 + 44
-      : gross <= 850 ? gross * 0.1 + 110
-      : 195;
-    const shaho = Math.min(135, gross * 0.148);
+    const res = computeFurusatoLimit({ gross, familyType, idecoMonthly, otherDed });
+    const { limitYen, safeLimitYen, giftValueYen, netProfitYen, label, nonTaxable } = res;
 
-    const familyDedMap = {
-      single: { inc: 48, res: 43, label: '独身・共働き' },
-      spouse: { inc: 48 + 38, res: 43 + 33, label: '夫婦（配偶者控除あり）' },
-      hs1: { inc: 48 + 38, res: 43 + 33, label: '共働き＋高校生1人' },
-      uni1: { inc: 48 + 63, res: 43 + 45, label: '共働き＋大学生1人' },
-      spouse_hs1: { inc: 48 + 76, res: 43 + 66, label: '夫婦＋高校生1人' },
-      spouse_uni1: { inc: 48 + 101, res: 43 + 78, label: '夫婦＋大学生1人' },
-      spouse_hs1_uni1: { inc: 48 + 139, res: 43 + 111, label: '夫婦＋高校生1人＋大学生1人' }
-    };
-    const fDed = familyDedMap[familyType] || familyDedMap.single;
-    const idecoYearMan = (idecoMonthly * 12) / 10000;
-
-    const taxableInc = Math.max(0, gross - salaryDed - shaho - fDed.inc - idecoYearMan - otherDed);
-    const taxableRes = Math.max(0, gross - salaryDed - shaho - fDed.res - idecoYearMan - otherDed);
-
-    let baseRate = 0.05;
-    if (taxableInc > 1800) baseRate = 0.40;
-    else if (taxableInc > 900) baseRate = 0.33;
-    else if (taxableInc > 695) baseRate = 0.23;
-    else if (taxableInc > 330) baseRate = 0.20;
-    else if (taxableInc > 195) baseRate = 0.10;
-    const marginalRate = baseRate * 1.021;
-
-    const resTaxYen = taxableRes * 10000 * 0.10;
-    const rawLimit = resTaxYen > 0 ? Math.floor((resTaxYen * 0.2) / (0.9 - marginalRate) + 2000) : 2000;
-    const limitYen = Math.max(2000, Math.floor(rawLimit / 1000) * 1000);
-    const safeLimitYen = Math.max(2000, Math.floor((limitYen * 0.9) / 1000) * 1000);
-    const giftValueYen = Math.round(limitYen * 0.3);
-    const netProfitYen = Math.max(0, giftValueYen - 2000);
-
-    const hp = Math.max(15, Math.min(100, Math.round(25 + Math.min(75, (limitYen / 180000) * 75))));
-    document.getElementById('fu-hp-text').textContent = `上限 ${limitYen.toLocaleString()}円`;
+    const hp = nonTaxable ? 20 : Math.max(20, Math.min(100, Math.round(25 + Math.min(75, (limitYen / 180000) * 75))));
+    document.getElementById('fu-hp-text').textContent = nonTaxable ? '控除枠なし' : `上限 ${limitYen.toLocaleString()}円`;
     const bar = document.getElementById('fu-hp-bar');
     bar.style.width = `${hp}%`;
     bar.className = `bar-fill ${hpClass(hp)}`;
 
-    document.getElementById('fu-limit').textContent = `${limitYen.toLocaleString()}円`;
-    document.getElementById('fu-safe').textContent = `${safeLimitYen.toLocaleString()}円`;
-    document.getElementById('fu-gift').textContent = `約${giftValueYen.toLocaleString()}円相当`;
-    document.getElementById('fu-profit').textContent = `+${netProfitYen.toLocaleString()}円`;
+    document.getElementById('fu-limit').textContent = nonTaxable ? '0円（対象外）' : `${limitYen.toLocaleString()}円`;
+    document.getElementById('fu-safe').textContent = nonTaxable ? '0円' : `${safeLimitYen.toLocaleString()}円`;
+    document.getElementById('fu-gift').textContent = nonTaxable ? '0円' : `約${giftValueYen.toLocaleString()}円相当`;
+    document.getElementById('fu-profit').textContent = nonTaxable ? '0円' : `+${netProfitYen.toLocaleString()}円`;
 
     const riceKg = Math.max(5, Math.floor(limitYen / 12000) * 10);
-    const title = limitYen >= 150000 ? '返礼品フルコースを制する納税貴族'
+    const title = nonTaxable ? '非課税ゾーン（今は手元資金を守る賢者）'
+      : limitYen >= 150000 ? '返礼品フルコースを制する納税貴族'
       : limitYen >= 70000 ? '実質2,000円で食費を削る節税ハンター'
       : limitYen >= 30000 ? '賢く返礼品を奪還する堅実勇者'
       : '無理せず安全ラインで回収する見習い勇者';
 
-    const lootNote = limitYen >= 60000
-      ? `お米なら約${riceKg}kg相当、または黒毛和牛＋日用品セットまで実質2,000円で獲得可能！`
-      : `お米約${riceKg}kgやトイレットペーパー・ティッシュなど生活必需品の補填に最適！`;
+    const lootNote = nonTaxable
+      ? '各種控除により住民税所得割が0円となる試算のため、ふるさと納税の控除枠はありません（寄付すると全額自己負担になります）。'
+      : limitYen >= 60000
+        ? `お米なら約${riceKg}kg相当、または黒毛和牛＋日用品セットまで実質2,000円で獲得可能！`
+        : `お米約${riceKg}kgやトイレットペーパー・ティッシュなど生活必需品の補填に最適！`;
 
     document.getElementById('fu-title').textContent = title;
-    document.getElementById('fu-dialogue').textContent = `▶ 返礼品トレジャーミミック出現！年収${gross}万円（${fDed.label}）の上限目安は ${limitYen.toLocaleString()}円（安全ライン ${safeLimitYen.toLocaleString()}円）。${lootNote}${idecoMonthly > 0 ? '（※iDeCo掛金による上限変動も反映済み）' : ''}`;
+    document.getElementById('fu-dialogue').textContent = nonTaxable
+      ? `▶ ${lootNote}`
+      : `▶ 返礼品トレジャーミミック出現！年収${gross}万円（${label}）の上限目安は ${limitYen.toLocaleString()}円（安全ライン ${safeLimitYen.toLocaleString()}円）。${lootNote}${idecoMonthly > 0 ? '（※iDeCo掛金による上限変動も反映済み）' : ''}`;
 
-    markQuestCleared('furusato');
-    updateMobileHud('🎁', hp, `上限 ${(limitYen / 10000).toFixed(1)}万`);
+    if (!silent) {
+      markQuestCleared('furusato');
+      updateMobileHud('🎁', hp, nonTaxable ? '対象外' : `上限 ${(limitYen / 10000).toFixed(1)}万`);
+    }
     saveSnapshot('furusato', { hp, gross, limitYen, safeLimitYen, giftValueYen, netProfitYen });
 
     renderActionPanel('fu-action-panel', {
-      offerKey: 'furusato',
-      altOfferKey: 'nisa_account',
+      offerKey: nonTaxable ? 'nisa_account' : 'furusato',
+      altOfferKey: nonTaxable ? 'fp_consult' : 'nisa_account',
       contextQuest: 'furusato',
       showMain: true,
       urgentFp: false,
-      dynamicMetric: `💡 あなたの控除上限目安：約${limitYen.toLocaleString()}円（実質2,000円で約${giftValueYen.toLocaleString()}円相当の返礼品！）`,
+      dynamicMetric: nonTaxable
+        ? `💡 控除枠が小さい場合は、非課税で資産を育てられる新NISAの活用が優先度高め！`
+        : `💡 あなたの控除上限目安：約${limitYen.toLocaleString()}円（実質2,000円で約${giftValueYen.toLocaleString()}円相当の返礼品！）`,
       altDynamicMetric: `💡 浮いた食費・日用品費（年約${netProfitYen.toLocaleString()}円分）を新NISA積立に回そう`,
-      customHeadline: `上限目安 ${limitYen.toLocaleString()}円（安全ライン ${safeLimitYen.toLocaleString()}円）の範囲内で、今年分の返礼品を忘れずに回収しよう！`
+      customHeadline: nonTaxable
+        ? `現在は税負担が軽く控除枠がないため、無理に寄付せず新NISAや固定費見直しで資産を伸ばそう！`
+        : `上限目安 ${limitYen.toLocaleString()}円（安全ライン ${safeLimitYen.toLocaleString()}円）の範囲内で、今年分の返礼品を忘れずに回収しよう！`
     });
+  }
+
+  function jumpToTaxFromFurusato() {
+    const gross = Number(document.getElementById('fu-gross')?.value || 500);
+    clampRangeInput('t-gross', gross);
+    navigate('tax');
   }
 
   // =========================
@@ -1237,7 +1325,7 @@ window.RealityApp = (() => {
     window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(getQuestUrl(quest))}`, '_blank', 'noopener,noreferrer');
   }
 
-  function generateResultCard({ questName, title, hp, metrics, icon = '⚔️', shareUrl = 'https://okanerpg.com/' }) {
+  function generateResultCard({ questName, title, hp, metrics, icon = '⚔️', shareUrl = 'https://okanerpg.com/', rankOverride = '' }) {
     const canvas = document.createElement('canvas');
     canvas.width = 960;
     canvas.height = 540;
@@ -1252,12 +1340,10 @@ window.RealityApp = (() => {
     ctx.fillRect(0, 0, 960, 540);
 
     // Subtle radial glow behind rank stamp
-    const rankInfo = hp >= 85 ? { rank: 'SS', color: '#f5c542' }
-      : hp >= 72 ? { rank: 'S', color: '#34d399' }
-      : hp >= 58 ? { rank: 'A', color: '#38bdf8' }
-      : hp >= 44 ? { rank: 'B', color: '#fb923c' }
-      : hp >= 30 ? { rank: 'C', color: '#f87171' }
-      : { rank: '詰', color: '#ef4444' };
+    const rankColorMap = { SSS: '#f5c542', SS: '#f5c542', S: '#34d399', A: '#38bdf8', B: '#fb923c', C: '#f87171', D: '#ef4444', '詰': '#ef4444' };
+    const defaultRank = hp >= 85 ? 'SS' : hp >= 72 ? 'S' : hp >= 58 ? 'A' : hp >= 44 ? 'B' : hp >= 30 ? 'C' : '詰';
+    const finalRank = rankOverride || defaultRank;
+    const rankInfo = { rank: finalRank, color: rankColorMap[finalRank] || '#f5c542' };
 
     const glow = ctx.createRadialGradient(820, 115, 10, 820, 115, 140);
     glow.addColorStop(0, 'rgba(245, 197, 66, 0.22)');
@@ -1463,6 +1549,7 @@ window.RealityApp = (() => {
         questName: '総合・家計戦闘力レポート',
         title: s.title,
         hp: s.avgHp,
+        rankOverride: s.rank,
         icon: '📊',
         metrics: [
           { label: '総合家計偏差値 / RANK', value: `${s.hensachi}（RANK ${s.rank}）` },
@@ -1655,28 +1742,37 @@ window.RealityApp = (() => {
   }
 
   function syncAllSimulatorsSilent() {
-    try { calcTax(); } catch (_) {}
-    try { calcFurusato(); } catch (_) {}
+    try { calcTax(true); } catch (_) {}
+    try { calcFurusato(true); } catch (_) {}
     try { calcMortgage(); } catch (_) {}
     try { calcIncome(); } catch (_) {}
     try { calcFixed(); } catch (_) {}
-    try { calcRetirement(); } catch (_) {}
-    try { calcEducation(); } catch (_) {}
+    try { calcRetirement(true); } catch (_) {}
+    try { calcEducation(true); } catch (_) {}
   }
 
   function saveProfileFromForm(openReport = false) {
-    const age = Math.max(20, Math.min(64, Number(document.getElementById('p-age')?.value || 35)));
-    const gross = Math.max(200, Math.min(2000, Number(document.getElementById('p-gross')?.value || 500)));
-    const pref = document.getElementById('p-pref')?.value || '東京都';
-    const kids = Math.max(0, Math.min(4, Number(document.getElementById('p-kids')?.value ?? 1)));
-    const asset = Math.max(0, Math.min(3000, Number(document.getElementById('p-asset')?.value || 300)));
+    const rawAge = Number(document.getElementById('p-age')?.value);
+    const rawGross = Number(document.getElementById('p-gross')?.value);
+    const rawKids = Number(document.getElementById('p-kids')?.value);
+    const rawAsset = Number(document.getElementById('p-asset')?.value);
+
+    const age = Number.isFinite(rawAge) ? Math.max(20, Math.min(64, Math.round(rawAge))) : 35;
+    const gross = Number.isFinite(rawGross) ? Math.max(200, Math.min(2000, Math.round(rawGross))) : 500;
+    const pref = sanitizePrefName(document.getElementById('p-pref')?.value || '東京都');
+    const kids = Number.isFinite(rawKids) ? Math.max(0, Math.min(4, Math.round(rawKids))) : 1;
+    const asset = Number.isFinite(rawAsset) ? Math.max(0, Math.min(3000, Math.round(rawAsset))) : 300;
 
     saveProfileData({ age, gross, pref, kids, asset });
     applyProfileToInputs(profile);
+    if (window.WorldLifeGame && typeof window.WorldLifeGame.setDefaultPref === 'function') {
+      window.WorldLifeGame.setDefaultPref(pref);
+    }
     syncAllSimulatorsSilent();
     updateProfileSummaryBar();
     playSfx('heal');
-    trackEvent('profile_save', { age, gross, pref, kids, asset });
+    // プライバシーポリシー準拠：個人情報・家計生数値は解析へ送信しない
+    trackEvent('profile_save', { saved: true });
 
     const panel = document.getElementById('profile-editor-panel');
     if (panel) panel.style.display = 'none';
@@ -1697,23 +1793,30 @@ window.RealityApp = (() => {
     }
     if (ds.presetPref && window.WorldLifeGame && typeof window.WorldLifeGame.setDefaultPref === 'function') {
       window.WorldLifeGame.setDefaultPref(ds.presetPref);
+    } else if (profile.saved && profile.pref && window.WorldLifeGame && typeof window.WorldLifeGame.setDefaultPref === 'function') {
+      window.WorldLifeGame.setDefaultPref(profile.pref);
     }
   }
 
   // =========================
-  // 📊 総合・家計戦闘力レポート（全クエスト統合診断）
+  // 📊 総合・家計戦闘力レポート（全7シミュレーター統合診断）
   // =========================
   function computeTotalReportSummary() {
-    if (!snapshots.tax || !snapshots.mortgage || !snapshots.income || !snapshots.fixed || !snapshots.retirement || !snapshots.education) {
+    if (!snapshots.tax || !snapshots.furusato || !snapshots.mortgage || !snapshots.income || !snapshots.fixed || !snapshots.retirement || !snapshots.education) {
       syncAllSimulatorsSilent();
     }
+    const eduItem = profile.saved && profile.kids === 0
+      ? { key: 'education', icon: '🐉', label: '教育費備え度', hp: 100, detail: '子ども0人設定（教育費負担なし）', offerKey: 'nisa_account' }
+      : { key: 'education', icon: '🐉', label: '教育費備え度', hp: snapshots.education?.hp ?? 70, detail: `子ども${snapshots.education?.kids ?? 1}人 総額 ${(snapshots.education?.total ?? 0).toLocaleString()}万`, offerKey: 'fp_consult' };
+
     const items = [
       { key: 'tax', icon: '💸', label: '手取り防衛力', hp: snapshots.tax?.hp ?? 75, detail: `額面${snapshots.tax?.gross ?? 500}万 → 手取り${snapshots.tax?.net ?? 390}万`, offerKey: 'furusato' },
+      { key: 'furusato', icon: '🎁', label: 'ふるさと納税活用', hp: snapshots.furusato?.hp ?? 65, detail: `上限目安 ${(snapshots.furusato?.limitYen ?? 0).toLocaleString()}円 / 実質おトク +${(snapshots.furusato?.netProfitYen ?? 0).toLocaleString()}円`, offerKey: 'furusato' },
       { key: 'mortgage', icon: '🏠', label: '金利上昇耐久', hp: snapshots.mortgage?.hp ?? 65, detail: `負担率 ${snapshots.mortgage?.burdenPct ?? 20}% / +1%時 +${(snapshots.mortgage?.diff10TotalMan ?? 0).toLocaleString()}万`, offerKey: 'mortgage_refinance' },
       { key: 'income', icon: '📈', label: 'インフレ耐性', hp: snapshots.income?.hp ?? 60, detail: `実質目減り -${(snapshots.income?.loss ?? 0).toLocaleString()}万 / 投資 +${(snapshots.income?.investFuture ?? 0).toLocaleString()}万`, offerKey: 'nisa_account' },
       { key: 'fixed', icon: '👾', label: '固定費効率', hp: snapshots.fixed?.hp ?? 55, detail: `月${(snapshots.fixed?.monthlyTotal ?? 0).toLocaleString()}円（10年 ${(snapshots.fixed?.tenYearMan ?? 0).toLocaleString()}万）`, offerKey: 'cheap_sim' },
       { key: 'retirement', icon: '🕳️', label: '老後サバイバル力', hp: snapshots.retirement?.hp ?? 60, detail: `65歳時 ${(snapshots.retirement?.at65 ?? 0).toLocaleString()}万 / ${snapshots.retirement?.zeroAge ? snapshots.retirement.zeroAge + '歳枯渇' : '95歳OK'}`, offerKey: 'fp_consult' },
-      { key: 'education', icon: '🐉', label: '教育費備え度', hp: snapshots.education?.hp ?? 70, detail: `子ども${snapshots.education?.kids ?? 1}人 総額 ${(snapshots.education?.total ?? 0).toLocaleString()}万`, offerKey: 'fp_consult' }
+      eduItem
     ];
 
     const avgHp = Math.round(items.reduce((sum, x) => sum + x.hp, 0) / items.length);
@@ -1726,17 +1829,20 @@ window.RealityApp = (() => {
 
     const weakest = [...items].sort((a, b) => a.hp - b.hp)[0];
     const strongest = [...items].sort((a, b) => b.hp - a.hp)[0];
+    const furusatoBenefitMan = (snapshots.furusato?.netProfitYen || 0) / 10000;
     const yearlyImproveMan = Math.round(
-      ((snapshots.tax?.potentialYearlySave || 0) + (snapshots.fixed?.fixedSaveYearlyMan || 0)) * 10
+      (furusatoBenefitMan + (snapshots.tax?.idecoAnnualSave || 0) + (snapshots.fixed?.fixedSaveYearlyMan || 0)) * 10
     ) / 10;
+    const safeAge = Number.isFinite(Number(profile.age)) ? Number(profile.age) : 35;
     const lifeImproveMan = Math.round(
-      yearlyImproveMan * Math.max(10, 65 - (profile.age || 35)) + (snapshots.mortgage?.refiSaveMan || 0)
+      yearlyImproveMan * Math.max(10, 65 - safeAge) + (snapshots.mortgage?.refiSaveMan || 0)
     );
 
     let lifeBestHs = 0;
     try {
       const rec = JSON.parse(localStorage.getItem('realityrpg_v3_life_records') || '{}');
-      lifeBestHs = Number(rec.bestHs) || 0;
+      const v = Number(rec.bestHs);
+      lifeBestHs = Number.isFinite(v) ? v : 0;
     } catch (_) {}
 
     return { items, avgHp, hensachi, rank, title, weakest, strongest, yearlyImproveMan, lifeImproveMan, lifeBestHs };
@@ -1751,11 +1857,11 @@ window.RealityApp = (() => {
     const barsHtml = s.items.map(item => `
       <div class="report-metric-row">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
-          <strong>${item.icon} ${item.label}</strong>
+          <strong>${item.icon} ${escHtml(item.label)}</strong>
           <div style="display:flex; align-items:center; gap:8px;">
-            <span style="font-size:0.8rem; color:var(--text-muted);">${item.detail}</span>
+            <span style="font-size:0.8rem; color:var(--text-muted);">${escHtml(item.detail)}</span>
             <strong style="font-family:var(--font-mono); color:${item.hp >= 70 ? 'var(--emerald)' : item.hp >= 45 ? 'var(--gold)' : 'var(--crimson)'};">HP ${item.hp}</strong>
-            <button class="btn btn-secondary btn-sm" style="padding:3px 9px; font-size:0.74rem;" onclick="RealityApp.navigate('${item.key}')">調整</button>
+            <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px; font-size:0.74rem;" onclick="RealityApp.navigate('${item.key}')">調整</button>
           </div>
         </div>
         <div class="bar-track" style="height:10px;"><div class="bar-fill ${hpClass(item.hp)}" style="width:${item.hp}%;"></div></div>
@@ -1766,15 +1872,15 @@ window.RealityApp = (() => {
       <div class="rpg-window" style="margin-bottom:20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
           <div>
-            <span class="tag tag-gold" style="margin-bottom:6px;">全6シミュレーター横断・総合診断</span>
-            <h3 class="pixel-title" style="margin:0; font-size:1.3rem;">${s.title}</h3>
+            <span class="tag tag-gold" style="margin-bottom:6px;">全7シミュレーター横断・総合診断</span>
+            <h3 class="pixel-title" style="margin:0; font-size:1.3rem;">${escHtml(s.title)}</h3>
             <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">
-              プロフィール：${profile.pref} ／ ${profile.age}歳 ／ 年収${profile.gross}万円 ／ 資産${profile.asset}万円 ／ 子ども${profile.kids}人
+              プロフィール：${escHtml(profile.pref)} ／ ${profile.age}歳 ／ 年収${profile.gross}万円 ／ 資産${profile.asset}万円 ／ 子ども${profile.kids}人
             </div>
           </div>
           <div class="report-rank-badge">
             <span style="font-size:0.72rem; color:var(--text-muted); display:block;">総合RANK</span>
-            <strong style="font-size:2.1rem; color:var(--gold); line-height:1;">${s.rank}</strong>
+            <strong style="font-size:2.1rem; color:var(--gold); line-height:1;">${escHtml(s.rank)}</strong>
           </div>
         </div>
 
@@ -1786,7 +1892,7 @@ window.RealityApp = (() => {
         </div>
 
         <div class="dialogue-box" style="margin-bottom:16px;">
-          ▶ <strong>最優先の弱点診断：</strong> あなたの最大のボトルネックは <strong style="color:var(--crimson);">${s.weakest.icon} ${s.weakest.label}（HP ${s.weakest.hp}）</strong> です。一方で最強の武器は <strong style="color:var(--emerald);">${s.strongest.icon} ${s.strongest.label}（HP ${s.strongest.hp}）</strong>！${s.lifeBestHs > 0 ? `（日本人生RPG 自己ベスト偏差値：${s.lifeBestHs.toFixed(1)}）` : ''}
+          ▶ <strong>最優先の弱点診断：</strong> あなたの最大のボトルネックは <strong style="color:var(--crimson);">${s.weakest.icon} ${escHtml(s.weakest.label)}（HP ${s.weakest.hp}）</strong> です。一方で最強の武器は <strong style="color:var(--emerald);">${s.strongest.icon} ${escHtml(s.strongest.label)}（HP ${s.strongest.hp}）</strong>！${s.lifeBestHs > 0 ? `（日本人生RPG 自己ベスト偏差値：${s.lifeBestHs.toFixed(1)}）` : ''}
         </div>
 
         <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:18px;">
@@ -1794,9 +1900,9 @@ window.RealityApp = (() => {
         </div>
 
         <div class="share-bar">
-          <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('report')">𝕏 総合戦闘力をポスト</button>
-          <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('report')">📸 総合レポート画像を保存/シェア</button>
-          <button class="btn btn-secondary btn-sm" onclick="RealityApp.navigate('home')">🏠 プロフィールを編集する</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('report')">𝕏 総合戦闘力をポスト</button>
+          <button type="button" class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('report')">📸 総合レポート画像を保存/シェア</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="RealityApp.navigate('home')">🏠 プロフィールを編集する</button>
         </div>
       </div>
       <div id="report-action-panel"></div>
@@ -1823,7 +1929,6 @@ window.RealityApp = (() => {
     updateProfileSummaryBar();
     updateAdventurerStatus();
     renderCodex();
-    renderShop();
     renderAboutContact();
     drawDailyEvent();
     rollQuickGacha(false);
@@ -1867,6 +1972,7 @@ window.RealityApp = (() => {
     shareQuest,
     calcTax,
     calcFurusato,
+    jumpToTaxFromFurusato,
     toggleSkill,
     calcMortgage,
     calcIncome,

@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SITE_URL = 'https://okanerpg.com';
-const ASSET_VERSION = '6';
+const ASSET_VERSION = '7';
 const LASTMOD = new Date().toISOString().slice(0, 10);
 
 const template = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8');
@@ -47,6 +47,16 @@ const PREF_SLUGS = {
 
 const TAX_TIERS = [200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 800, 900, 1000, 1200, 1500];
 
+const WEBSITE_LD_SNIPPET = `  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "現実直視RPG",
+    "alternateName": ["お金RPG", "okanerpg"],
+    "url": "https://okanerpg.com/"
+  }
+  </script>`;
+
 function escHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -56,24 +66,31 @@ function escHtml(str) {
 }
 
 function calcTaxStatic(gross) {
-  const shaho = Math.min(135, Math.round(gross * 0.148));
+  const shaho = Math.min(180, Math.round(gross * 0.148));
   const salaryDed = gross <= 162.5 ? 55 : gross <= 360 ? gross * 0.3 + 8 : gross <= 660 ? gross * 0.2 + 44 : gross <= 850 ? gross * 0.1 + 110 : 195;
   const taxable = Math.max(0, gross - shaho - salaryDed - 48);
+  const taxableRes = Math.max(0, gross - shaho - salaryDed - 43);
   let incomeTax = 0;
-  if (taxable <= 195) incomeTax = taxable * 0.05;
-  else if (taxable <= 330) incomeTax = taxable * 0.10 - 9.75;
-  else if (taxable <= 695) incomeTax = taxable * 0.20 - 42.75;
-  else if (taxable <= 900) incomeTax = taxable * 0.23 - 63.6;
-  else incomeTax = taxable * 0.33 - 153.6;
-  incomeTax = Math.max(0, Math.round(incomeTax));
-  const residentTax = Math.max(0, Math.round(taxable * 0.10));
+  let baseRate = 0.0;
+  if (taxable <= 195) { incomeTax = taxable * 0.05; baseRate = taxable > 0 ? 0.05 : 0; }
+  else if (taxable <= 330) { incomeTax = taxable * 0.10 - 9.75; baseRate = 0.10; }
+  else if (taxable <= 695) { incomeTax = taxable * 0.20 - 42.75; baseRate = 0.20; }
+  else if (taxable <= 900) { incomeTax = taxable * 0.23 - 63.6; baseRate = 0.23; }
+  else { incomeTax = taxable * 0.33 - 153.6; baseRate = 0.33; }
+  incomeTax = Math.max(0, Math.round(incomeTax * 1.021));
+  const residentTax = Math.max(0, Math.round(taxableRes * 0.10));
   const totalTax = shaho + incomeTax + residentTax;
   const net = Math.max(0, gross - totalTax);
   const takeHomePct = Math.round((net / Math.max(1, gross)) * 100);
   const monthlyNet = Math.round((net * 10000) / 12);
-  const furusatoLimit = Math.max(1.5, Math.round((residentTax * 0.24 + 0.4) * 10) / 10);
-  const idecoAnnualSave = Math.round(27.6 * (taxable > 330 ? 0.30 : taxable > 195 ? 0.20 : 0.15) * 10) / 10;
-  return { gross, shaho, incomeTax, residentTax, totalTax, net, takeHomePct, monthlyNet, furusatoLimit, idecoAnnualSave };
+
+  const resTaxYen = taxableRes * 10000 * 0.10;
+  const rawFu = resTaxYen > 0 ? Math.floor((resTaxYen * 0.2) / (0.9 - baseRate * 1.021) + 2000) : 0;
+  const furusatoLimitYen = rawFu <= 2000 ? 0 : Math.floor(rawFu / 1000) * 1000;
+  const furusatoLimit = Math.round((furusatoLimitYen / 10000) * 10) / 10;
+  const marginalTaxRate = taxable > 900 ? 0.43 : taxable > 695 ? 0.33 : taxable > 330 ? 0.30 : taxable > 195 ? 0.20 : 0.15;
+  const idecoAnnualSave = Math.round(27.6 * marginalTaxRate * 10) / 10;
+  return { gross, shaho, incomeTax, residentTax, totalTax, net, takeHomePct, monthlyNet, furusatoLimit, furusatoLimitYen, idecoAnnualSave };
 }
 
 function buildHeadMeta({ title, desc, canonical, ogTitle, ogDesc, ogImage }) {
@@ -104,12 +121,13 @@ function renderPage({
 }) {
   let html = template;
   html = html.replace('{{HEAD_META}}', headMeta);
+  html = html.replace('{{WEBSITE_LD}}', initialView === 'home' ? WEBSITE_LD_SNIPPET : '');
   html = html.replace('{{EXTRA_HEAD}}', extraHead);
   html = html.replace('{{BODY_ATTRS}}', bodyAttrs);
   html = html.replaceAll('{{ASSET_VERSION}}', ASSET_VERSION);
   html = html.replaceAll('{{HOME_H1_TAG}}', initialView === 'home' ? 'h1' : 'h2');
 
-  const views = ['home', 'world-life', 'tax', 'furusato', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
+  const views = ['home', 'world-life', 'tax', 'furusato', 'mortgage', 'income', 'fixed', 'retirement', 'education', 'privacy', 'about'];
   for (const v of views) {
     html = html.replace(`{{ACTIVE_${v}}}`, v === initialView ? ' active' : '');
     html = html.replace(`{{HERO_${v}}}`, heroByView[v] ? `      ${heroByView[v]}` : '');
@@ -137,10 +155,12 @@ function buildTaxLinksHtml(currentGross = null) {
     </div>`;
 }
 
-function buildPrefLinksHtml(currentPrefName = null, filterArea = null) {
+function buildPrefLinksHtml(currentPrefName = null, filterArea = null, excludeArea = null) {
   const list = filterArea
     ? STATS.regions.filter(r => r.area === filterArea)
-    : STATS.regions;
+    : excludeArea
+      ? STATS.regions.filter(r => r.area !== excludeArea)
+      : STATS.regions;
   const chips = list.map(r => {
     const slug = PREF_SLUGS[r.name];
     const cls = r.name === currentPrefName ? 'seo-link-chip current' : 'seo-link-chip';
@@ -148,7 +168,9 @@ function buildPrefLinksHtml(currentPrefName = null, filterArea = null) {
   }).join('');
   const heading = filterArea
     ? `🗺️ ${filterArea}エリアの都道府県別・人生攻略`
-    : '🗺️ 47都道府県別・平均年収＆生活コスト攻略ページ一覧';
+    : excludeArea
+      ? '🗾 その他エリアの都道府県別・人生攻略'
+      : '🗺️ 47都道府県別・平均年収＆生活コスト攻略ページ一覧';
   return `
     <div class="rpg-card page-seo-card" style="margin-top:16px;">
       <h3>${heading}</h3>
@@ -423,7 +445,7 @@ for (const r of STATS.regions) {
         <h2>❓ ${r.name}の年収・生活コストに関するよくある質問</h2>
         ${faqObj.mainEntity.map(q => `<div class="faq-item"><h3>Q. ${escHtml(q.name)}</h3><p>${escHtml(q.acceptedAnswer.text)}</p></div>`).join('')}
         <p style="font-size:0.82rem; color:var(--text-muted); margin-top:12px;">出典：厚生労働省「賃金構造基本統計調査」、総務省「小売物価統計調査」「家計調査」、文部科学省「学校基本調査」等をもとにモデル化。</p>
-      </div>${buildPrefLinksHtml(r.name, r.area)}${buildPrefLinksHtml(r.name, null)}`;
+      </div>${buildPrefLinksHtml(r.name, r.area)}${buildPrefLinksHtml(r.name, null, r.area)}`;
 
   renderPage({
     outPath: `japan-life/${slug}/index.html`,
@@ -443,6 +465,45 @@ for (const r of STATS.regions) {
   });
   addSitemap(`/japan-life/${slug}/`, '0.8');
 }
+
+// =========================================================================
+// 4.5 独立法務・運営ページ（AdSense審査クローラー対策：/privacy/, /about/）
+// =========================================================================
+renderPage({
+  outPath: 'privacy/index.html',
+  initialView: 'privacy',
+  bodyAttrs: ' data-initial-view="privacy"',
+  headMeta: buildHeadMeta({
+    title: 'プライバシーポリシー・広告配信・免責事項｜現実直視RPG',
+    desc: '現実直視RPG（okanerpg.com）のプライバシーポリシー、Google AdSense・アフィリエイト広告（PR）配信、アクセス解析および免責事項について。',
+    canonical: `${SITE_URL}/privacy/`,
+    ogTitle: 'プライバシーポリシー・広告配信・免責事項｜現実直視RPG',
+    ogDesc: '現実直視RPGの入力データの取り扱い・広告配信・アクセス解析・免責事項を掲載しています。',
+    ogImage: `${SITE_URL}/assets/ogp.jpg?v=2`
+  }),
+  heroByView: {
+    privacy: `<div class="rpg-card" style="margin-bottom:16px; padding:16px 20px;"><h1 class="pixel-title" style="margin:0; font-size:1.35rem; color:var(--gold);">🔒 プライバシーポリシー・広告配信・免責事項</h1></div>`
+  }
+});
+addSitemap('/privacy/', '0.4');
+
+renderPage({
+  outPath: 'about/index.html',
+  initialView: 'about',
+  bodyAttrs: ' data-initial-view="about"',
+  headMeta: buildHeadMeta({
+    title: '運営者情報・お問い合わせ｜現実直視RPG',
+    desc: '現実直視RPG（okanerpg.com）のサイトコンセプト、運営者情報、不具合報告・広告掲載のお問い合わせ窓口をご案内します。',
+    canonical: `${SITE_URL}/about/`,
+    ogTitle: '運営者情報・お問い合わせ｜現実直視RPG',
+    ogDesc: '現実直視RPGの運営者情報およびお問い合わせ窓口のご案内です。',
+    ogImage: `${SITE_URL}/assets/ogp.jpg?v=2`
+  }),
+  heroByView: {
+    about: `<div class="rpg-card" style="margin-bottom:16px; padding:16px 20px;"><h1 class="pixel-title" style="margin:0; font-size:1.35rem; color:var(--gold);">ℹ️ 運営者情報・お問い合わせ</h1></div>`
+  }
+});
+addSitemap('/about/', '0.4');
 
 // =========================================================================
 // 5. sitemap.xml 自動生成

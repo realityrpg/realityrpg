@@ -1,7 +1,7 @@
 // 🇯🇵 日本47都道府県×世帯×職業 人生サバイバルRPG エンジン（v4.0 ローグライク拡張版）
 window.WorldLifeGame = (() => {
   const RECORD_KEY = 'realityrpg_v3_life_records';
-  const TOTAL_TITLES = 12;
+  const TOTAL_TITLES = 14;
 
   const STAGES = [
     { age: 10, era: '小学生・基礎形成期', prompt: '小学生時代。習い事・塾・スポーツなど、親の世帯年収と地域の環境が影響する。' },
@@ -22,22 +22,43 @@ window.WorldLifeGame = (() => {
     digital: { icon: '💻', label: 'AI・DX適性', desc: 'AIイベント＆転職成功率が大幅UP' }
   };
 
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizePrefName(raw) {
+    const str = String(raw || '').trim();
+    if (!str) return '';
+    const regions = (window.REALITY_STATS && window.REALITY_STATS.regions) || [];
+    if (regions.some(r => r.name === str)) return str;
+    return '';
+  }
+
   let state = null;
   let defaultPref = '';
   let vsTarget = parseVsParam();
 
   function setDefaultPref(prefName) {
-    defaultPref = prefName || '';
+    defaultPref = sanitizePrefName(prefName);
   }
 
   function parseVsParam() {
     try {
       const p = new URLSearchParams(location.search);
       if (p.get('vs') === '1') {
+        const rawPref = p.get('pref') || '';
+        const safePref = sanitizePrefName(rawPref) || '日本';
+        const parsedHs = parseFloat(p.get('hs') || '55');
+        const parsedAsset = parseInt(p.get('asset') || '2000', 10);
         return {
-          pref: p.get('pref') || '日本',
-          hs: parseFloat(p.get('hs') || '55'),
-          asset: parseInt(p.get('asset') || '2000', 10)
+          pref: safePref,
+          hs: Number.isFinite(parsedHs) ? clamp(parsedHs, 20, 99) : 55,
+          asset: Number.isFinite(parsedAsset) ? clamp(parsedAsset, -5000, 999999) : 2000
         };
       }
     } catch (_) {}
@@ -47,10 +68,12 @@ window.WorldLifeGame = (() => {
   function loadRecords() {
     try {
       const raw = JSON.parse(localStorage.getItem(RECORD_KEY) || '{}');
+      const bestHs = Number(raw.bestHs);
+      const plays = Number(raw.plays);
       return {
-        bestHs: Number(raw.bestHs) || 0,
-        plays: Number(raw.plays) || 0,
-        unlockedTitles: Array.isArray(raw.unlockedTitles) ? raw.unlockedTitles : []
+        bestHs: Number.isFinite(bestHs) && bestHs >= 0 && bestHs <= 100 ? bestHs : 0,
+        plays: Number.isFinite(plays) && plays >= 0 ? Math.floor(plays) : 0,
+        unlockedTitles: Array.isArray(raw.unlockedTitles) ? raw.unlockedTitles.filter(t => typeof t === 'string').slice(0, 30) : []
       };
     } catch (_) {
       return { bestHs: 0, plays: 0, unlockedTitles: [] };
@@ -60,7 +83,8 @@ window.WorldLifeGame = (() => {
   function saveRecord(res) {
     const rec = loadRecords();
     rec.plays += 1;
-    if (parseFloat(res.hensachi) > rec.bestHs) rec.bestHs = parseFloat(res.hensachi);
+    const hsVal = parseFloat(res.hensachi);
+    if (Number.isFinite(hsVal) && hsVal > rec.bestHs) rec.bestHs = hsVal;
     if (!rec.unlockedTitles.includes(res.rareTitle)) rec.unlockedTitles.push(res.rareTitle);
     try { localStorage.setItem(RECORD_KEY, JSON.stringify(rec)); } catch (_) {}
     if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
@@ -120,11 +144,14 @@ window.WorldLifeGame = (() => {
     const region = regions.find(r => r.name === prefName) || regions[0];
     const family = window.REALITY_STATS.familyTiers.find(f => f.id === familyId) || window.REALITY_STATS.familyTiers[2];
     const job = window.REALITY_STATS.jobs.find(j => j.id === jobId) || window.REALITY_STATS.jobs[0];
-    initGame(region, family, job);
+    if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
+      window.RealityApp.trackEvent('life_game_start', { pref: region.name, preset: true, from: 'quick_gacha' });
+    }
+    initGame(region, family, job, false);
     window.RealityApp.navigate('world-life');
   }
 
-  function initGame(region, family, job) {
+  function initGame(region, family, job, shouldRender = true) {
     const eras = window.REALITY_STATS.eras;
     const era = eras[Math.floor(Math.random() * eras.length)];
     const baseHp = clamp(72 + family.hpBonus, 50, 90);
@@ -143,6 +170,7 @@ window.WorldLifeGame = (() => {
       skills: [],
       combos: [],
       trumpUsed: false,
+      studyBoostPending: false,
       bankrupt: false,
       stageIdx: 0,
       age: 0,
@@ -160,7 +188,7 @@ window.WorldLifeGame = (() => {
       ]
     };
 
-    render();
+    if (shouldRender) render();
   }
 
   // ⚡ 1プレイ1回限定の「奥義（切り札）」コマンド
@@ -184,21 +212,29 @@ window.WorldLifeGame = (() => {
       state.lastDelta = `⚡ 奥義発動！限界突破プロジェクトで 資産 +${gain}万（HP -12 / メンタル -6）`;
       state.logs.unshift({ type: 'gold', text: `⚡ 奥義【限界突破副業】発動！資産 +${gain}万 / HP -12 / メンタル -6` });
       if (window.RealityApp) window.RealityApp.playSfx('click');
-      if (state.hp <= 0) {
-        state.dead = true;
-        state.finished = true;
-        state.logs.unshift({ type: 'bad', text: `💀 奥義の反動でHPが尽きてしまった…。` });
-        saveRecord(calcResult(state));
-        if (window.RealityApp) window.RealityApp.markQuestCleared('world-life');
-      }
     } else if (type === 'study') {
       state.intel = clamp(state.intel + 18, 0, 100);
       state.income = Math.round(state.income * 1.12);
+      if (state.stageIdx < 2) state.studyBoostPending = true;
       state.money -= 60;
       addSkill(state, 'digital');
       state.lastDelta = `⚡ 奥義発動！リスキリング覚醒で INT +18 / 年収 +12%（費用 -60万）`;
       state.logs.unshift({ type: 'gold', text: `⚡ 奥義【リスキリング覚醒】発動！INT +18 / 年収 ${state.income}万 / 資産 -60万` });
       if (window.RealityApp) window.RealityApp.playSfx('heal');
+    }
+
+    if (state.hp <= 0) {
+      state.dead = true;
+      state.finished = true;
+      state.logs.unshift({ type: 'bad', text: `💀 奥義の反動でHPが尽きてしまった…。` });
+      saveRecord(calcResult(state));
+      if (window.RealityApp) window.RealityApp.markQuestCleared('world-life');
+    } else if (state.money <= -900) {
+      state.bankrupt = true;
+      state.finished = true;
+      state.logs.unshift({ type: 'bad', text: `💸 奥義費用の負担で債務超過（資産 ${state.money}万円）…破産エンド！` });
+      saveRecord(calcResult(state));
+      if (window.RealityApp) window.RealityApp.markQuestCleared('world-life');
     }
     render();
   }
@@ -535,7 +571,8 @@ window.WorldLifeGame = (() => {
 
     // 2. 現実ドレイン（物価高・社会保険料・加齢HP減少）
     if (s.stageIdx >= 2) {
-      let drainMoney = Math.round((95 + s.stageIdx * 28) * s.region.costIndex);
+      const effectiveCostIndex = s.movedToTokyo ? 1.38 : s.region.costIndex;
+      let drainMoney = Math.round((95 + s.stageIdx * 28) * effectiveCostIndex);
       if (s.era.id === 'inflation') drainMoney = Math.round(drainMoney * 1.22);
       if (hasSkill(s, 'home') && s.era.id === 'rate_hike') drainMoney += 150;
       if (hasSkill(s, 'frugality')) drainMoney = Math.round(drainMoney * 0.62);
@@ -547,13 +584,16 @@ window.WorldLifeGame = (() => {
       s.logs.unshift({ type: 'info', text: `🧾 現実の維持コスト：物価・社保・生活費で -${drainMoney}万円 ／ 加齢疲労 HP -${hpDrain}` });
     }
 
-    // 3. 波乱のランダムイベント（12種からステージ・確率に応じて発生）
-    const roll = Math.random();
+    // 3. 地域固有イベント（車必須エリア）を波乱イベントと独立実行
     if (s.region.carRequired && !s.movedToTokyo && (s.stageIdx === 2 || s.stageIdx === 4)) {
       s.money -= 150;
       s.carHitCount += 1;
       s.logs.unshift({ type: 'bad', text: `🚗 地域イベント：${s.region.name}は車必須エリア！買い替え＆車検維持費で -150万円！` });
-    } else if (s.stageIdx === 2 && roll < 0.35) {
+    }
+
+    // 4. 波乱のランダムイベント（12種からステージ・確率に応じて発生）
+    const roll = Math.random();
+    if (s.stageIdx === 2 && roll < 0.35) {
       if (hasSkill(s, 'digital') || s.intel >= 68) {
         const gain = 260;
         s.money += gain;
@@ -574,7 +614,7 @@ window.WorldLifeGame = (() => {
       s.money -= 130;
       s.logs.unshift({ type: 'bad', text: `🦷 波乱イベント：急な入院＆歯科治療のダブルパンチ！資産 -130万 / HP -${dmg}` });
     } else if (s.stageIdx === 4 && roll < 0.35) {
-      const drop = Math.round(Math.max(200, Math.abs(s.money) * 0.22));
+      const drop = s.money > 0 ? Math.round(Math.max(200, s.money * 0.22)) : 180;
       s.money -= drop;
       s.mental = clamp(s.mental - 9, 0, 100);
       s.logs.unshift({ type: 'bad', text: `📉 波乱イベント：〇〇ショック大暴落！評価額 -${drop}万円（長期ホールドで耐えろ！）` });
@@ -604,6 +644,11 @@ window.WorldLifeGame = (() => {
 
     state.age = stage.age;
     const res = picked.run();
+    if (state.stageIdx === 1 && state.studyBoostPending) {
+      state.income = Math.round(state.income * 1.12);
+      state.studyBoostPending = false;
+      state.logs.unshift({ type: 'gold', text: `⚡ 奥義【リスキリング覚醒】の年収+12%バフが進路後の年収（${state.income}万）にも反映された！` });
+    }
     state.lastDelta = `${res.delta} — ${res.text}`;
     state.logs.unshift({ type: res.type, text: `【${stage.age}歳・${stage.era}】${res.text}（${res.delta}）` });
 
@@ -710,7 +755,7 @@ window.WorldLifeGame = (() => {
 
     const vsBanner = vsTarget
       ? `<div class="rpg-card" style="margin-bottom:16px; border-color:var(--crimson); background:rgba(248,113,113,0.08);">
-           <strong>⚔ 友達からの挑戦状：</strong> ${vsTarget.pref}・偏差値 <strong>${vsTarget.hs}</strong>（最終資産 ${vsTarget.asset.toLocaleString()}万円）の記録を超えろ！
+           <strong>⚔ 友達からの挑戦状：</strong> ${escHtml(vsTarget.pref)}・偏差値 <strong>${vsTarget.hs}</strong>（最終資産 ${vsTarget.asset.toLocaleString()}万円）の記録を超えろ！
          </div>`
       : '';
 
@@ -860,14 +905,14 @@ window.WorldLifeGame = (() => {
             <button class="btn btn-secondary" onclick="WorldLifeGame.shareX()">𝕏 挑戦状をポスト</button>
           </div>
           <div class="dialogue-box" style="border-color:var(--gold); position:relative; text-align:left;">
-            <div style="font-size:0.82rem; color:var(--gold); font-weight:700; margin-bottom:8px;">🎯 現実世界であなたの人生を攻略する次の一手（2ルート比較）</div>
+            <div style="font-size:0.82rem; color:var(--gold); font-weight:700; margin-bottom:8px;">🎯 現実世界であなたの人生を攻略する次の一手（2ルート比較・PR含む）</div>
             <button class="btn btn-secondary btn-sm" style="width:100%; margin-bottom:10px;" onclick="RealityApp.navigate('${nextQuest.id}')">${nextQuest.label}</button>
             ${window.RealityApp && window.RealityApp.renderOfferCard ? `
               <div class="offer-compare-grid">
-                ${window.RealityApp.renderOfferCard(primaryOffer, { choiceLabel: 'おすすめA' })}
-                ${window.RealityApp.renderOfferCard(secondaryOffer, { choiceLabel: '別ルートB' })}
+                ${window.RealityApp.renderOfferCard(primaryOffer, { choiceLabel: 'おすすめA', contextQuest: 'world-life' })}
+                ${window.RealityApp.renderOfferCard(secondaryOffer, { choiceLabel: '別ルートB', contextQuest: 'world-life' })}
               </div>
-            ` : `<a class="btn btn-emerald btn-sm" href="${primaryOffer.url}" target="_blank" rel="noopener noreferrer">⚔ ${primaryOffer.cta}</a>`}
+            ` : `<a class="btn btn-emerald btn-sm" href="${primaryOffer.url}" target="_blank" rel="${primaryOffer.isAffiliate ? 'noopener noreferrer sponsored' : 'noopener noreferrer'}">⚔ ${primaryOffer.cta}${primaryOffer.isAffiliate ? '（PR）' : ''}</a>`}
           </div>
         </div>
       `;
@@ -917,6 +962,7 @@ window.WorldLifeGame = (() => {
       questName: '日本47都道府県×世帯×職業 人生RPG',
       title: `RANK ${res.rank}（偏差値${res.hensachi}）｜${res.rareTitle}`,
       hp: res.total,
+      rankOverride: res.rank,
       icon: state.region.icon,
       shareUrl: `https://okanerpg.com/japan-life/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}`,
       metrics: [
