@@ -681,25 +681,37 @@ window.RealityApp = (() => {
     const shaho = Math.min(180, Math.round(gross * 0.148));
     const salaryDed = gross <= 162.5 ? 55 : gross <= 360 ? gross * 0.3 + 8 : gross <= 660 ? gross * 0.2 + 44 : gross <= 850 ? gross * 0.1 + 110 : 195;
     const taxable = Math.max(0, gross - shaho - salaryDed - 48);
-    let incomeTax = 0;
-    if (taxable <= 195) incomeTax = taxable * 0.05;
-    else if (taxable <= 330) incomeTax = taxable * 0.10 - 9.75;
-    else if (taxable <= 695) incomeTax = taxable * 0.20 - 42.75;
-    else if (taxable <= 900) incomeTax = taxable * 0.23 - 63.6;
-    else incomeTax = taxable * 0.33 - 153.6;
-    incomeTax = Math.max(0, Math.round(incomeTax * 1.021));
-    const residentTax = Math.max(0, Math.round(Math.max(0, gross - shaho - salaryDed - 43) * 0.10));
+    const taxableRes = Math.max(0, gross - shaho - salaryDed - 43);
+    const calcIncomeTaxRaw = (t) => {
+      if (t <= 0) return 0;
+      let val = 0;
+      if (t <= 195) val = t * 0.05;
+      else if (t <= 330) val = t * 0.10 - 9.75;
+      else if (t <= 695) val = t * 0.20 - 42.75;
+      else if (t <= 900) val = t * 0.23 - 63.6;
+      else if (t <= 1800) val = t * 0.33 - 153.6;
+      else val = t * 0.40 - 279.6;
+      return Math.max(0, val * 1.021);
+    };
+    const rawIncomeTax = calcIncomeTaxRaw(taxable);
+    const incomeTax = Math.max(0, Math.round(rawIncomeTax));
+    const rawResidentTax = taxableRes * 0.10;
+    const residentTax = Math.max(0, Math.round(rawResidentTax));
 
     const fuRes = computeFurusatoLimit({ gross, familyType: 'single', idecoMonthly: 0, otherDed: 0 });
     const furusatoLimitMan = Math.round((fuRes.limitYen / 10000) * 10) / 10;
-    const marginalTaxRate = taxable > 900 ? 0.43 : taxable > 695 ? 0.33 : taxable > 330 ? 0.30 : taxable > 195 ? 0.20 : 0.15;
-    const idecoAnnualSave = Math.round(27.6 * marginalTaxRate * 10) / 10;
+    // 2026年12月施行の制度改正後：企業年金なし会社員の上限（月6.2万円＝年74.4万円）
+    const idecoAnnualMaxMan = 74.4;
+    const rawIncomeTaxAfterIdeco = calcIncomeTaxRaw(Math.max(0, taxable - idecoAnnualMaxMan));
+    const rawResidentTaxAfterIdeco = Math.max(0, taxableRes - idecoAnnualMaxMan) * 0.10;
+    const idecoAnnualSave = Math.round(((rawIncomeTax + rawResidentTax) - (rawIncomeTaxAfterIdeco + rawResidentTaxAfterIdeco)) * 10) / 10;
 
     let totalTax = shaho + incomeTax + residentTax;
     const sk = activeSkills.tax;
     let saved = 0;
-    if (sk.has('ideco')) saved += Math.round(idecoAnnualSave);
+    if (sk.has('ideco')) saved += idecoAnnualSave;
     if (sk.has('furusato')) saved += Math.round(fuRes.netProfitYen / 10000 * 10) / 10;
+    saved = Math.round(saved * 10) / 10;
     const displayTax = Math.max(0, Math.round(totalTax - (sk.has('ideco') ? idecoAnnualSave : 0)));
 
     const net = Math.max(0, Math.round(gross - displayTax + (sk.has('furusato') ? fuRes.netProfitYen / 10000 : 0)));
@@ -737,7 +749,7 @@ window.RealityApp = (() => {
       showMain: true,
       urgentFp: takeHomePct < 72,
       dynamicMetric: `💡 年収${gross}万円の試算：ふるさと納税 上限目安 約${fuRes.limitYen.toLocaleString()}円（返礼品 約${fuRes.giftValueYen.toLocaleString()}円相当）`,
-      altDynamicMetric: `💡 iDeCo満額併用なら毎年 約${idecoAnnualSave}万円の節税ポテンシャル`,
+      altDynamicMetric: `💡 iDeCo満額（月6.2万円）併用なら毎年 約${idecoAnnualSave}万円の節税ポテンシャル`,
       customHeadline: taxOfferKey === 'furusato'
         ? `年間 ${displayTax}万円の天引きに対抗！まずは実質2,000円で返礼品を奪還できる「ふるさと納税」から現実で装備しよう。`
         : `iDeCo・非課税スキル発動中！手取り防衛と将来の資産形成を同時に進めるネット証券を装備しよう。`

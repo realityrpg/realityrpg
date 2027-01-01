@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SITE_URL = 'https://okanerpg.com';
-const ASSET_VERSION = '14';
+const ASSET_VERSION = '15';
 const LASTMOD = new Date().toISOString().slice(0, 10);
 
 const template = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8');
@@ -72,15 +72,28 @@ function calcTaxStatic(gross) {
   const salaryDed = gross <= 162.5 ? 55 : gross <= 360 ? gross * 0.3 + 8 : gross <= 660 ? gross * 0.2 + 44 : gross <= 850 ? gross * 0.1 + 110 : 195;
   const taxable = Math.max(0, gross - shaho - salaryDed - 48);
   const taxableRes = Math.max(0, gross - shaho - salaryDed - 43);
-  let incomeTax = 0;
+  const calcIncomeTaxRaw = (t) => {
+    if (t <= 0) return 0;
+    let val = 0;
+    if (t <= 195) val = t * 0.05;
+    else if (t <= 330) val = t * 0.10 - 9.75;
+    else if (t <= 695) val = t * 0.20 - 42.75;
+    else if (t <= 900) val = t * 0.23 - 63.6;
+    else if (t <= 1800) val = t * 0.33 - 153.6;
+    else val = t * 0.40 - 279.6;
+    return Math.max(0, val * 1.021);
+  };
+  const rawIncomeTax = calcIncomeTaxRaw(taxable);
   let baseRate = 0.0;
-  if (taxable <= 195) { incomeTax = taxable * 0.05; baseRate = taxable > 0 ? 0.05 : 0; }
-  else if (taxable <= 330) { incomeTax = taxable * 0.10 - 9.75; baseRate = 0.10; }
-  else if (taxable <= 695) { incomeTax = taxable * 0.20 - 42.75; baseRate = 0.20; }
-  else if (taxable <= 900) { incomeTax = taxable * 0.23 - 63.6; baseRate = 0.23; }
-  else { incomeTax = taxable * 0.33 - 153.6; baseRate = 0.33; }
-  incomeTax = Math.max(0, Math.round(incomeTax * 1.021));
-  const residentTax = Math.max(0, Math.round(taxableRes * 0.10));
+  if (taxable <= 195) baseRate = taxable > 0 ? 0.05 : 0;
+  else if (taxable <= 330) baseRate = 0.10;
+  else if (taxable <= 695) baseRate = 0.20;
+  else if (taxable <= 900) baseRate = 0.23;
+  else if (taxable <= 1800) baseRate = 0.33;
+  else baseRate = 0.40;
+  const incomeTax = Math.max(0, Math.round(rawIncomeTax));
+  const rawResidentTax = taxableRes * 0.10;
+  const residentTax = Math.max(0, Math.round(rawResidentTax));
   const totalTax = shaho + incomeTax + residentTax;
   const net = Math.max(0, gross - totalTax);
   const takeHomePct = Math.round((net / Math.max(1, gross)) * 100);
@@ -90,8 +103,11 @@ function calcTaxStatic(gross) {
   const rawFu = resTaxYen > 0 ? Math.floor((resTaxYen * 0.2) / (0.9 - baseRate * 1.021) + 2000) : 0;
   const furusatoLimitYen = rawFu <= 2000 ? 0 : Math.floor(rawFu / 1000) * 1000;
   const furusatoLimit = Math.round((furusatoLimitYen / 10000) * 10) / 10;
-  const marginalTaxRate = taxable > 900 ? 0.43 : taxable > 695 ? 0.33 : taxable > 330 ? 0.30 : taxable > 195 ? 0.20 : 0.15;
-  const idecoAnnualSave = Math.round(27.6 * marginalTaxRate * 10) / 10;
+  // 2026年12月施行の制度改正後：企業年金なし会社員の上限（月6.2万円＝年74.4万円）
+  const idecoAnnualMaxMan = 74.4;
+  const rawIncomeTaxAfterIdeco = calcIncomeTaxRaw(Math.max(0, taxable - idecoAnnualMaxMan));
+  const rawResidentTaxAfterIdeco = Math.max(0, taxableRes - idecoAnnualMaxMan) * 0.10;
+  const idecoAnnualSave = Math.round(((rawIncomeTax + rawResidentTax) - (rawIncomeTaxAfterIdeco + rawResidentTaxAfterIdeco)) * 10) / 10;
   return { gross, shaho, incomeTax, residentTax, totalTax, net, takeHomePct, monthlyNet, furusatoLimit, furusatoLimitYen, idecoAnnualSave };
 }
 
@@ -566,7 +582,7 @@ for (const gross of TAX_TIERS) {
         name: `年収${gross.toLocaleString()}万円でiDeCoを活用するとどれくらい節税できますか？`,
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `掛金全額が所得控除になるため、会社員（月2.3万円＝年27.6万円）の場合、年間約${t.idecoAnnualSave}万円前後の所得税・住民税の軽減効果が見込めます。`
+          text: `掛金全額が所得控除になるため、企業年金のない会社員が上限（月6.2万円＝年74.4万円・2026年12月改正後）まで拠出した場合、年間約${t.idecoAnnualSave}万円前後の所得税・住民税の軽減効果が見込めます。※企業年金ありの会社員・公務員は企業年金等と合算して月6.2万円が上限です。`
         }
       }
     ]
