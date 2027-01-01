@@ -36,9 +36,9 @@ window.REALITY_ADS_CONFIG = {
       impPixel: ''
     },
     cheap_sim: {
-      // 推奨案件例：楽天モバイル、LINEMO、UQモバイル、mineo など
-      url: '',
-      impPixel: ''
+      // A8.net 即モバ（提携完了 2027-01-01）。楽天モバイルは審査中
+      url: 'https://px.a8.net/svt/ejp?a8mat=4GT7ZQ+7JHPEI+5XO8+5ZMCI',
+      impPixel: 'https://www10.a8.net/0.gif?a8mat=4GT7ZQ+7JHPEI+5XO8+5ZMCI'
     },
     furusato: {
       // 推奨案件例：ふるなび、さとふる、ふるさとチョイス など
