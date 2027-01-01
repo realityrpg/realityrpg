@@ -1,15 +1,26 @@
-// 🇯🇵 日本47都道府県×世帯×職業 人生サバイバルRPG エンジン（v3.0）
+// 🇯🇵 日本47都道府県×世帯×職業 人生サバイバルRPG エンジン（v4.0 ローグライク拡張版）
 window.WorldLifeGame = (() => {
   const RECORD_KEY = 'realityrpg_v3_life_records';
+  const TOTAL_TITLES = 12;
+
   const STAGES = [
     { age: 10, era: '小学生・基礎形成期', prompt: '小学生時代。習い事・塾・スポーツなど、親の世帯年収と地域の環境が影響する。' },
     { age: 18, era: '進路・上京か地元かの分岐点', prompt: '18歳になった！大学進学・上京・地元就職のどれを選ぶ？（生涯年収と奨学金に直結）' },
-    { age: 25, era: '20代・キャリア＆新NISA開始', prompt: '社会人として本格的に稼ぐフェーズ。転職・新NISA・リモート移住のどれで攻める？' },
-    { age: 35, era: '30代・マイホーム＆結婚の決断', prompt: '住宅購入・結婚・子育て・車維持費など、日本家計の最大イベントが襲来！' },
-    { age: 45, era: '40代・教育費＆社会保険料の壁', prompt: '年収のピークが近づく一方、物価高（インフレ）・住宅ローン・教育費・健康リスクが重なる！' },
+    { age: 25, era: '20代・キャリア＆新NISA開始', prompt: '社会人として本格的に稼ぐフェーズ。転職・新NISA・固定費圧縮のどれで攻める？' },
+    { age: 35, era: '30代・マイホーム＆結婚の決断', prompt: '住宅購入・結婚・子育て・副業など、日本家計の最大分岐点が襲来！' },
+    { age: 45, era: '40代・教育費＆社会保険料の壁', prompt: '年収ピークが近づく一方、物価高・社会保険料・住宅ローン・加齢リスクが重なる！' },
     { age: 58, era: '50代・老後資金ラストスパート', prompt: '退職金・iDeCo・NISAの出口戦略と、65歳以降の働き方を決める最終フェーズ。' },
     { age: 72, era: '老後サバイバル（年金＋資産）', prompt: '平均寿命84歳超の長寿国・日本。年金と築いた資産で最後まで生き抜けるか？' }
   ];
+
+  const SKILL_META = {
+    nisa: { icon: '📈', label: 'NISA複利', desc: '毎ターン資産が自動で複利成長' },
+    frugality: { icon: '🛡️', label: '固定費結界', desc: '毎ターンの物価高・増税ダメージ軽減' },
+    sidejob: { icon: '💼', label: '副業二刀流', desc: '毎ターン追加収入＆リストラ耐性' },
+    ironbody: { icon: '🏥', label: '鉄人ボディ', desc: '加齢・過労・病気のHPダメージ軽減' },
+    home: { icon: '🏠', label: 'マイホーム', desc: 'メンタル安定（金利上昇時は維持費増）' },
+    digital: { icon: '💻', label: 'AI・DX適性', desc: 'AIイベント＆転職成功率が大幅UP' }
+  };
 
   let state = null;
   let vsTarget = parseVsParam();
@@ -59,6 +70,24 @@ window.WorldLifeGame = (() => {
     return list[list.length - 1];
   }
 
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function addSkill(s, skillId) {
+    if (!s.skills.includes(skillId)) {
+      s.skills.push(skillId);
+      const m = SKILL_META[skillId];
+      if (m) {
+        s.logs.unshift({ type: 'gold', text: `✨ スキル習得：【${m.icon}${m.label}】（${m.desc}）` });
+      }
+    }
+  }
+
+  function hasSkill(s, skillId) {
+    return s.skills.includes(skillId);
+  }
+
   function start(prefName = null) {
     const regions = window.REALITY_STATS.regions;
     const region = prefName
@@ -82,8 +111,8 @@ window.WorldLifeGame = (() => {
   function initGame(region, family, job) {
     const eras = window.REALITY_STATS.eras;
     const era = eras[Math.floor(Math.random() * eras.length)];
-    const baseHp = clamp(82 + family.hpBonus, 55, 100);
-    const baseInt = clamp(Math.round(region.collegeRate * 0.75 + 15 + family.intBonus), 25, 100);
+    const baseHp = clamp(72 + family.hpBonus, 50, 90);
+    const baseInt = clamp(Math.round(region.collegeRate * 0.65 + 10 + family.intBonus), 22, 85);
     const startMoney = family.startMoney;
 
     state = {
@@ -95,11 +124,15 @@ window.WorldLifeGame = (() => {
       carHitCount: 0,
       boughtHome: false,
       nisaStarted: false,
+      skills: [],
+      combos: [],
+      trumpUsed: false,
+      bankrupt: false,
       stageIdx: 0,
       age: 0,
       money: startMoney,
       hp: baseHp,
-      mental: 75,
+      mental: clamp(66 + Math.round(family.hpBonus * 0.6), 48, 82),
       intel: baseInt,
       income: Math.round(region.avgSalary * job.mult),
       lastDelta: '',
@@ -114,6 +147,46 @@ window.WorldLifeGame = (() => {
     render();
   }
 
+  // ⚡ 1プレイ1回限定の「奥義（切り札）」コマンド
+  function useTrump(type) {
+    if (!state || state.finished || state.trumpUsed) return;
+    state.trumpUsed = true;
+
+    if (type === 'heal') {
+      const cost = 90;
+      state.money -= cost;
+      state.hp = clamp(state.hp + 24, 0, 100);
+      state.mental = clamp(state.mental + 16, 0, 100);
+      state.lastDelta = `⚡ 奥義発動！有給＆長期療養で HP +24 / メンタル +16（費用 -${cost}万）`;
+      state.logs.unshift({ type: 'good', text: `⚡ 奥義【有給＆長期療養】発動！HP +24 / メンタル +16 / 資産 -${cost}万` });
+      if (window.RealityApp) window.RealityApp.playSfx('heal');
+    } else if (type === 'hustle') {
+      const gain = Math.round(140 + state.intel * 3.2);
+      state.money += gain;
+      state.hp = clamp(state.hp - 12, 0, 100);
+      state.mental = clamp(state.mental - 6, 0, 100);
+      state.lastDelta = `⚡ 奥義発動！限界突破プロジェクトで 資産 +${gain}万（HP -12 / メンタル -6）`;
+      state.logs.unshift({ type: 'gold', text: `⚡ 奥義【限界突破副業】発動！資産 +${gain}万 / HP -12 / メンタル -6` });
+      if (window.RealityApp) window.RealityApp.playSfx('click');
+      if (state.hp <= 0) {
+        state.dead = true;
+        state.finished = true;
+        state.logs.unshift({ type: 'bad', text: `💀 奥義の反動でHPが尽きてしまった…。` });
+        saveRecord(calcResult(state));
+        if (window.RealityApp) window.RealityApp.markQuestCleared('world-life');
+      }
+    } else if (type === 'study') {
+      state.intel = clamp(state.intel + 18, 0, 100);
+      state.income = Math.round(state.income * 1.12);
+      state.money -= 60;
+      addSkill(state, 'digital');
+      state.lastDelta = `⚡ 奥義発動！リスキリング覚醒で INT +18 / 年収 +12%（費用 -60万）`;
+      state.logs.unshift({ type: 'gold', text: `⚡ 奥義【リスキリング覚醒】発動！INT +18 / 年収 ${state.income}万 / 資産 -60万` });
+      if (window.RealityApp) window.RealityApp.playSfx('heal');
+    }
+    render();
+  }
+
   function getChoicesForStage(idx, s) {
     const r = s.region;
     switch (idx) {
@@ -121,30 +194,33 @@ window.WorldLifeGame = (() => {
         return [
           {
             title: '📚 進学塾・中学受験にチャレンジ',
-            sub: 'INT大幅UP / メンタル少し減少',
+            sub: 'INT大幅UP / メンタル減少＆教育費負担',
             run: () => {
-              s.intel = clamp(s.intel + 16, 0, 100);
-              s.mental = clamp(s.mental - 6, 0, 100);
-              return { type: 'good', delta: 'INT +16 / メンタル -6', text: '受験勉強で基礎学力を鍛え上げた！' };
+              s.intel = clamp(s.intel + 15, 0, 100);
+              s.mental = clamp(s.mental - 8, 0, 100);
+              s.money -= 40;
+              return { type: 'good', delta: 'INT +15 / メンタル -8 / 資産 -40万', text: '受験勉強で基礎学力を鍛え上げた！' };
             }
           },
           {
             title: '⚽ 部活・スポーツ・地元の友達と全力で遊ぶ',
-            sub: 'HP・メンタル大幅UP / 体力資本を築く',
+            sub: 'HP・メンタルUP / スキル【🏥鉄人ボディ】習得',
             run: () => {
               s.hp = clamp(s.hp + 12, 0, 100);
-              s.mental = clamp(s.mental + 14, 0, 100);
-              return { type: 'good', delta: 'HP +12 / メンタル +14', text: '頑丈な体と一生の地元仲間を得た！' };
+              s.mental = clamp(s.mental + 12, 0, 100);
+              addSkill(s, 'ironbody');
+              return { type: 'good', delta: 'HP +12 / メンタル +12', text: '頑丈な体と一生の地元仲間を得た！' };
             }
           },
           {
             title: '💻 プログラミング・英語を独学で始める',
-            sub: 'INT中UP / AIバブル時代に超有利',
+            sub: 'INT中UP / スキル【💻AI・DX適性】習得',
             run: () => {
-              const bonus = s.era.id === 'ai_boom' ? 20 : 13;
+              const bonus = s.era.id === 'ai_boom' ? 18 : 11;
               s.intel = clamp(s.intel + bonus, 0, 100);
-              s.money += 15;
-              return { type: 'good', delta: `INT +${bonus} / 資産 +15万`, text: 'デジタルスキルを早期習得！' };
+              s.hp = clamp(s.hp - 4, 0, 100);
+              addSkill(s, 'digital');
+              return { type: 'good', delta: `INT +${bonus} / HP -4`, text: 'デジタルスキルを早期習得！' };
             }
           }
         ];
@@ -156,11 +232,11 @@ window.WorldLifeGame = (() => {
             title: isTokyo ? '🎓 都内の大学へ進学する（学費目安400万円）' : '🚄 東京の大学へ上京して進学する（学費＋仕送り）',
             sub: '高収入・首都圏キャリア解放 / 奨学金リスクあり',
             run: () => {
-              const cost = s.family.id === 'wealthy' ? 50 : s.family.id === 'upper' ? 180 : 320;
+              const cost = s.family.id === 'wealthy' ? 80 : s.family.id === 'upper' ? 220 : 380;
               s.money -= cost;
-              s.intel = clamp(s.intel + 18, 0, 100);
+              s.intel = clamp(s.intel + 15, 0, 100);
               s.movedToTokyo = true;
-              s.income = Math.round((520 + (s.intel - 60) * 1.8) * s.job.mult);
+              s.income = Math.round((470 + (s.intel - 60) * 1.6) * s.job.mult);
               return { type: 'good', delta: `資産 -${cost}万 / 年収 ${s.income}万`, text: `${s.job.icon}${s.job.name}として首都圏で就職！` };
             }
           },
@@ -168,10 +244,10 @@ window.WorldLifeGame = (() => {
             title: `🏫 ${r.name}の地元大学・専門学校へ進学`,
             sub: 'コスパ重視 / 奨学金を最小限に抑える',
             run: () => {
-              const cost = s.family.id === 'wealthy' ? 0 : 120;
+              const cost = s.family.id === 'wealthy' ? 20 : 150;
               s.money -= cost;
-              s.intel = clamp(s.intel + 12, 0, 100);
-              s.income = Math.round(r.avgSalary * s.job.mult * 0.92);
+              s.intel = clamp(s.intel + 10, 0, 100);
+              s.income = Math.round(r.avgSalary * s.job.mult * 0.88);
               return { type: 'info', delta: `資産 -${cost}万 / 年収 ${s.income}万`, text: '地元で堅実に進学・就職！' };
             }
           },
@@ -179,10 +255,10 @@ window.WorldLifeGame = (() => {
             title: '🛠️ 高卒ですぐ就職（現場職・大手工場・公務員）',
             sub: '借金ゼロ＆4年早く稼ぐ / 資産先行ルート',
             run: () => {
-              s.money += 180;
-              s.income = Math.round(r.avgSalary * 0.85);
-              s.hp = clamp(s.hp - 4, 0, 100);
-              return { type: 'good', delta: '資産 +180万 / HP -4', text: '18歳から働き始め、同世代より先に貯蓄を形成！' };
+              s.money += 160;
+              s.income = Math.round(r.avgSalary * 0.82);
+              s.hp = clamp(s.hp - 8, 0, 100);
+              return { type: 'good', delta: '資産 +160万 / HP -8', text: '18歳から働き始め、同世代より先に貯蓄を形成！' };
             }
           }
         ];
@@ -191,109 +267,117 @@ window.WorldLifeGame = (() => {
         return [
           {
             title: '📈 新NISAで毎月5万円を全世界インデックス積立',
-            sub: '20代からの複利エンジンを起動（インフレ時代に強い）',
+            sub: 'スキル【📈NISA複利】習得（毎ターン自動成長）',
             run: () => {
               s.nisaStarted = true;
-              const mult = s.era.id === 'inflation' ? 1.35 : 1.22;
-              const gain = Math.round(s.income * 0.22 * 8 * mult);
+              addSkill(s, 'nisa');
+              const mult = s.era.id === 'inflation' ? 1.18 : 1.05;
+              const gain = Math.round(s.income * 0.16 * 7 * mult);
               s.money += gain;
-              s.income = Math.round(s.income * 1.15);
-              return { type: 'good', delta: `資産 +${gain}万`, text: '新NISAの長期積立が複利で成長！' };
+              s.income = Math.round(s.income * 1.10);
+              return { type: 'good', delta: `資産 +${gain}万`, text: '新NISAの長期積立エンジンを起動！' };
             }
           },
           {
             title: '🚀 IT・外資・成長企業へ転職して年収を叩き上げる',
-            sub: 'INTが高いほど成功 / 大幅昇給か激務消耗か',
+            sub: `成功率はINT＆DX適性依存（失敗でブラック消耗）`,
             run: () => {
-              const rate = 0.48 + (s.intel - 55) * 0.008 + (s.era.id === 'ai_boom' ? 0.12 : 0);
-              if (Math.random() < rate) {
-                const bonus = Math.round(s.income * 1.8);
+              const rate = 0.42 + (s.intel - 55) * 0.008 + (s.era.id === 'ai_boom' ? 0.10 : 0) + (hasSkill(s, 'digital') ? 0.14 : 0);
+              if (Math.random() < clamp(rate, 0.2, 0.85)) {
+                const bonus = Math.round(s.income * 1.35);
                 s.money += bonus;
-                s.income = Math.round(s.income * 1.5);
-                s.hp = clamp(s.hp - 8, 0, 100);
-                return { type: 'gold', delta: `資産 +${bonus}万 / 年収 ${s.income}万`, text: '転職大成功！年収が一気に跳ね上がった！' };
+                s.income = Math.round(s.income * 1.38);
+                s.hp = clamp(s.hp - 12, 0, 100);
+                return { type: 'gold', delta: `資産 +${bonus}万 / 年収 ${s.income}万 / HP -12`, text: '転職大成功！年収が一気に跳ね上がった！' };
               } else {
-                s.hp = clamp(s.hp - 14, 0, 100);
-                s.mental = clamp(s.mental - 12, 0, 100);
-                s.money += Math.round(s.income * 0.35);
-                return { type: 'bad', delta: 'HP -14 / メンタル -12', text: 'ブラック激務職場に当たり消耗…。' };
+                s.hp = clamp(s.hp - 22, 0, 100);
+                s.mental = clamp(s.mental - 16, 0, 100);
+                s.money += Math.round(s.income * 0.2);
+                return { type: 'bad', delta: 'HP -22 / メンタル -16', text: 'ブラック激務職場に当たり大きく消耗…。' };
               }
             }
           },
           {
-            title: '🏡 フルリモート×低物価エリアで固定費圧縮',
-            sub: '家賃を極限まで下げて貯蓄＆メンタル回復',
+            title: '🏡 格安SIM＆低家賃エリアで固定費を極限圧縮',
+            sub: 'スキル【🛡️固定費結界】習得＆メンタル回復',
             run: () => {
-              const gain = Math.round(s.income * 0.3 * 7);
+              addSkill(s, 'frugality');
+              const gain = Math.round(s.income * 0.21 * 6);
               s.money += gain;
-              s.hp = clamp(s.hp + 8, 0, 100);
-              s.mental = clamp(s.mental + 12, 0, 100);
-              return { type: 'good', delta: `資産 +${gain}万 / メンタル +12`, text: '低コスト生活で心身も資産も充実！' };
+              s.hp = clamp(s.hp + 6, 0, 100);
+              s.mental = clamp(s.mental + 10, 0, 100);
+              return { type: 'good', delta: `資産 +${gain}万 / メンタル +10`, text: '低コスト生活で固定費ダメージを封印！' };
             }
           },
           {
             title: '🎰 仮想通貨＆レバレッジ投資に全ツッパ',
-            sub: '億り人か退場か！究極のハイリスク・ハイリターン',
+            sub: '成功率22%！一撃億り人ルートか強制退場か',
             run: () => {
-              if (Math.random() < 0.28) {
-                s.money += 2800;
-                s.mental = clamp(s.mental + 15, 0, 100);
-                return { type: 'gold', delta: '資産 +2,800万 / メンタル +15', text: '草コインが大暴騰！20代で一気に億り人ルートへ突入！' };
+              if (Math.random() < 0.22) {
+                s.money += 2400;
+                s.mental = clamp(s.mental + 14, 0, 100);
+                return { type: 'gold', delta: '資産 +2,400万 / メンタル +14', text: 'アルトコインが大暴騰！20代で一気に大金を手にした！' };
               } else {
-                s.money -= 450;
-                s.mental = clamp(s.mental - 20, 0, 100);
-                return { type: 'bad', delta: '資産 -450万 / メンタル -20', text: '強制ロスカットで全損…SNSで「退場」と呟いた夜。' };
+                s.money -= 550;
+                s.mental = clamp(s.mental - 22, 0, 100);
+                s.hp = clamp(s.hp - 8, 0, 100);
+                return { type: 'bad', delta: '資産 -550万 / メンタル -22', text: '強制ロスカットで全損…SNSで「退場」と呟いた夜。' };
               }
             }
           }
         ];
 
       case 3:
-        const homeCost = Math.round((s.movedToTokyo ? 450 : 250 * r.costIndex) * (s.era.id === 'rate_hike' ? 1.25 : 1));
+        const homeCost = Math.round((s.movedToTokyo ? 520 : 280 * r.costIndex) * (s.era.id === 'rate_hike' ? 1.3 : 1));
         return [
           {
             title: `🏠 住宅ローンでマイホーム購入＆結婚（頭金等 -${homeCost}万円）`,
-            sub: 'メンタル大幅UP / 金利急騰時代は負担増',
+            sub: 'メンタル大幅UP / スキル【🏠マイホーム】習得',
             run: () => {
               s.boughtHome = true;
+              addSkill(s, 'home');
               s.money -= homeCost;
-              s.money += Math.round(s.income * 0.16 * 10);
-              s.mental = clamp(s.mental + 18, 0, 100);
-              return { type: 'info', delta: `頭金 -${homeCost}万 / メンタル +18`, text: 'マイホームと家族を手に入れた！' };
+              s.money += Math.round(s.income * 0.12 * 8);
+              s.mental = clamp(s.mental + 16, 0, 100);
+              return { type: 'info', delta: `頭金 -${homeCost}万 / メンタル +16`, text: 'マイホームと家族を手に入れた！' };
             }
           },
           {
             title: '💰 賃貸＆格安SIM＆車なしで資産形成に全振り',
-            sub: '固定費モンスター完全討伐 / 資産大幅UP',
+            sub: 'スキル【🛡️固定費結界】習得 / 資産UP・孤独リスク',
             run: () => {
-              const gain = Math.round(s.income * 0.34 * 10 * 1.18);
+              addSkill(s, 'frugality');
+              const gain = Math.round(s.income * 0.24 * 8);
               s.money += gain;
-              s.mental = clamp(s.mental - 3, 0, 100);
-              return { type: 'good', delta: `資産 +${gain}万`, text: '徹底した固定費最適化＋新NISAで資産激増！' };
+              s.mental = clamp(s.mental - 7, 0, 100);
+              return { type: 'good', delta: `資産 +${gain}万 / メンタル -7`, text: '徹底した固定費最適化で資産を積み上げた！' };
             }
           },
           {
             title: '💼 副業・資格（FP/IT/宅建等）で収入の柱を増やす',
-            sub: '年収ベースを引き上げつつ手堅く貯蓄',
+            sub: 'スキル【💼副業二刀流】習得 / HP消費あり',
             run: () => {
-              s.income = Math.round(s.income * 1.25);
-              s.intel = clamp(s.intel + 8, 0, 100);
-              s.money += Math.round(s.income * 0.22 * 8);
-              return { type: 'gold', delta: `年収 ${s.income}万 / INT +8`, text: '本業＋副業の二刀流が完成！' };
+              addSkill(s, 'sidejob');
+              s.income = Math.round(s.income * 1.18);
+              s.intel = clamp(s.intel + 7, 0, 100);
+              s.hp = clamp(s.hp - 10, 0, 100);
+              s.money += Math.round(s.income * 0.16 * 7);
+              return { type: 'gold', delta: `年収 ${s.income}万 / HP -10`, text: '本業＋副業の二刀流が完成！' };
             }
           },
           {
             title: '💍 マッチングアプリでハイスペ婚を狙う',
-            sub: '成功で世帯資産ブースト / 失敗で婚活疲れ',
+            sub: '成功率38%！成功で世帯資産ブースト / 失敗で消耗',
             run: () => {
-              if (Math.random() < 0.45) {
-                s.money += 1200;
-                s.mental = clamp(s.mental + 16, 0, 100);
-                return { type: 'gold', delta: '資産 +1,200万 / メンタル +16', text: '奇跡のハイスペ婚成立！最強のパワーカップル誕生！' };
+              if (Math.random() < 0.38) {
+                s.money += 1100;
+                s.mental = clamp(s.mental + 14, 0, 100);
+                return { type: 'gold', delta: '資産 +1,100万 / メンタル +14', text: '奇跡のハイスペ婚成立！最強のパワーカップル誕生！' };
               } else {
-                s.money -= 150;
-                s.mental = clamp(s.mental - 14, 0, 100);
-                return { type: 'bad', delta: '資産 -150万 / メンタル -14', text: 'デート代と課金だけが消えた…婚活疲れでHPと心が削られた。' };
+                s.money -= 220;
+                s.mental = clamp(s.mental - 16, 0, 100);
+                s.hp = clamp(s.hp - 6, 0, 100);
+                return { type: 'bad', delta: '資産 -220万 / メンタル -16', text: 'デート代と課金だけが消えた…婚活疲れで心身が削られた。' };
               }
             }
           }
@@ -305,30 +389,34 @@ window.WorldLifeGame = (() => {
             title: '🛡️ 保険・住宅ローン借り換え・固定費を総点検',
             sub: 'インフレ＆社会保険料増のダメージを最小化',
             run: () => {
-              const saved = Math.round(s.income * 0.24 * 10);
+              addSkill(s, 'frugality');
+              const saved = Math.round(s.income * 0.18 * 8);
               s.money += saved;
               s.mental = clamp(s.mental + 6, 0, 100);
-              return { type: 'good', delta: `資産 +${saved}万`, text: '家計防衛術が発動！インフレの波をしのいだ！' };
+              return { type: 'good', delta: `資産 +${saved}万 / メンタル +6`, text: '家計防衛術が発動！40代の出費ピークをしのいだ！' };
             }
           },
           {
             title: '🔥 管理職・残業で収入のピークを取りにいく',
-            sub: '資産大幅UP / HPに強い負荷（過労リスク）',
+            sub: '資産大幅UP / 深刻な過労リスク（HP -24）',
             run: () => {
-              const gain = Math.round(s.income * 0.35 * 10);
+              const gain = Math.round(s.income * 0.28 * 9);
+              const hpLoss = hasSkill(s, 'ironbody') ? 14 : 24;
               s.money += gain;
-              s.hp = clamp(s.hp - 18, 0, 100);
-              s.mental = clamp(s.mental - 8, 0, 100);
-              return { type: 'info', delta: `資産 +${gain}万 / HP -18`, text: '40代を全力疾走！ただし疲労が深刻に…。' };
+              s.hp = clamp(s.hp - hpLoss, 0, 100);
+              s.mental = clamp(s.mental - 12, 0, 100);
+              return { type: 'info', delta: `資産 +${gain}万 / HP -${hpLoss} / メンタル -12`, text: '40代を全力疾走！ただし疲労が限界に近づく…。' };
             }
           },
           {
             title: '🏥 人間ドック・筋トレ・睡眠に投資する',
-            sub: 'HP大幅回復 / 50代以降の医療費リスク回避',
+            sub: 'HP大幅回復＆【🏥鉄人ボディ】習得',
             run: () => {
-              s.money += Math.round(s.income * 0.18 * 10) - 80;
-              s.hp = clamp(s.hp + 16, 0, 100);
-              return { type: 'good', delta: 'HP +16', text: '健康資本を守り抜いた！' };
+              addSkill(s, 'ironbody');
+              s.money += Math.round(s.income * 0.12 * 8) - 120;
+              s.hp = clamp(s.hp + 18, 0, 100);
+              s.mental = clamp(s.mental + 8, 0, 100);
+              return { type: 'good', delta: 'HP +18 / メンタル +8', text: '健康資本を守り抜き、50代以降に備えた！' };
             }
           }
         ];
@@ -339,36 +427,39 @@ window.WorldLifeGame = (() => {
             title: '⚖️ 退職金＋NISAを安全資産と株式に分散（出口戦略）',
             sub: '暴落耐性UP / 盤石な状態で65歳へ',
             run: () => {
-              const growth = Math.round(Math.max(0, s.money) * 0.2 + s.income * 0.2 * 7 + 800);
+              const growth = Math.round(Math.max(0, s.money) * 0.14 + s.income * 0.14 * 6 + 550);
               s.money += growth;
-              s.mental = clamp(s.mental + 10, 0, 100);
-              return { type: 'good', delta: `資産 +${growth}万`, text: '退職金と堅実運用で老後の土台が完成！' };
+              s.mental = clamp(s.mental + 8, 0, 100);
+              return { type: 'good', delta: `資産 +${growth}万 / メンタル +8`, text: '退職金と堅実運用で老後の土台を固めた！' };
             }
           },
           {
             title: '🕰️ 65歳以降も週3ワーク＆年金繰下げ受給を狙う',
-            sub: '老後の赤字（月3.4万円）を完全攻略',
+            sub: '老後の赤字（月3.4万円）を完全攻略 / HP少し消費',
             run: () => {
-              const extra = Math.round(s.income * 0.25 * 7 + 600);
+              const extra = Math.round(s.income * 0.18 * 6 + 420);
+              const hpLoss = hasSkill(s, 'ironbody') ? 4 : 9;
               s.money += extra;
-              s.hp = clamp(s.hp + 4, 0, 100);
-              s.mental = clamp(s.mental + 8, 0, 100);
-              return { type: 'gold', delta: `資産 +${extra}万 / メンタル +8`, text: '社会との接点と年金増額を確保！' };
+              s.hp = clamp(s.hp - hpLoss, 0, 100);
+              s.mental = clamp(s.mental + 7, 0, 100);
+              return { type: 'gold', delta: `資産 +${extra}万 / HP -${hpLoss}`, text: '社会との接点と年金増額を確保！' };
             }
           },
           {
             title: '🎲 退職金で高リスクな集中投資に一発勝負',
-            sub: '成功で資産1.5倍 / 失敗で老後破綻リスク',
+            sub: '成功率34%！成功で資産1.5倍 / 失敗で老後破綻',
             run: () => {
-              if (Math.random() < 0.4) {
-                const win = Math.round(Math.max(300, s.money * 0.45));
+              if (Math.random() < 0.34) {
+                const win = Math.round(Math.max(400, s.money * 0.5));
                 s.money += win;
-                return { type: 'gold', delta: `資産 +${win}万`, text: '相場が味方し資産が急増！' };
+                s.mental = clamp(s.mental + 10, 0, 100);
+                return { type: 'gold', delta: `資産 +${win}万`, text: '相場が味方し資産が爆発的に増加！' };
               } else {
-                const loss = Math.round(Math.max(250, s.money * 0.4));
+                const loss = Math.round(Math.max(350, s.money * 0.45));
                 s.money -= loss;
-                s.mental = clamp(s.mental - 18, 0, 100);
-                return { type: 'bad', delta: `資産 -${loss}万 / メンタル -18`, text: '退職金投資で大爆死…老後直前の大ダメージ！' };
+                s.mental = clamp(s.mental - 22, 0, 100);
+                s.hp = clamp(s.hp - 10, 0, 100);
+                return { type: 'bad', delta: `資産 -${loss}万 / メンタル -22`, text: '退職金投資で大爆死…老後直前の致命傷！' };
               }
             }
           }
@@ -378,23 +469,113 @@ window.WorldLifeGame = (() => {
         return [
           {
             title: '♨️ 築いた資産で日本全国温泉めぐり＆趣味を満喫',
-            sub: 'メンタル最高潮 / お金を思い出に変える',
+            sub: 'メンタル最高潮 / 資産 -450万で思い出を作る',
             run: () => {
-              s.money -= 350;
-              s.mental = clamp(s.mental + 20, 0, 100);
-              return { type: 'gold', delta: '資産 -350万 / メンタル +20', text: '最高のセカンドライフを満喫！' };
+              s.money -= 450;
+              s.mental = clamp(s.mental + 18, 0, 100);
+              return { type: 'gold', delta: '資産 -450万 / メンタル +18', text: 'DIE WITH ZERO！最高のセカンドライフを満喫！' };
             }
           },
           {
             title: '🏡 医療・介護の備えを万全にして90歳超えに備える',
-            sub: '長寿リスクに完全対応',
+            sub: '長寿リスクに完全対応 / HP・メンタル安定',
             run: () => {
+              s.money -= 150;
               s.hp = clamp(s.hp + 8, 0, 100);
-              s.mental = clamp(s.mental + 10, 0, 100);
-              return { type: 'good', delta: 'HP +8 / メンタル +10', text: '高額療養費制度と貯蓄で盤石な長寿ルートを完走！' };
+              s.mental = clamp(s.mental + 8, 0, 100);
+              return { type: 'good', delta: '資産 -150万 / HP +8 / メンタル +8', text: '高額療養費制度と貯蓄で盤石な長寿ルートを完走！' };
             }
           }
         ];
+    }
+  }
+
+  // 🔥 毎ターンのパッシブ効果・コンボ・現実ドレイン＆12種の日本リアル波乱イベント
+  function applyTurnEffects(s) {
+    // 1. パッシブスキル＆シナジーコンボ
+    if (hasSkill(s, 'nisa') && s.stageIdx >= 3 && s.money > 0) {
+      const rate = s.era.id === 'inflation' ? 0.14 : 0.10;
+      const comp = Math.round(Math.min(900, s.money * rate));
+      s.money += comp;
+      s.logs.unshift({ type: 'good', text: `📈 パッシブ【NISA複利】発動！資産が自動で +${comp}万円成長！` });
+    }
+    if (hasSkill(s, 'sidejob') && s.stageIdx >= 4 && s.stageIdx <= 5) {
+      const subGain = Math.round(140 + s.intel * 1.5);
+      s.money += subGain;
+      s.logs.unshift({ type: 'good', text: `💼 パッシブ【副業二刀流】発動！追加キャッシュフロー +${subGain}万円！` });
+    }
+    if (hasSkill(s, 'nisa') && hasSkill(s, 'frugality') && !s.combos.includes('perpetual')) {
+      s.combos.push('perpetual');
+      s.money += 380;
+      s.mental = clamp(s.mental + 8, 0, 100);
+      s.logs.unshift({ type: 'gold', text: `🔥 コンボ発動【複利の永久機関】（NISA×固定費結界）！資産 +380万 / メンタル +8！` });
+    }
+    if (hasSkill(s, 'digital') && hasSkill(s, 'sidejob') && !s.combos.includes('ai_tycoon')) {
+      s.combos.push('ai_tycoon');
+      s.income = Math.round(s.income * 1.15);
+      s.money += 300;
+      s.logs.unshift({ type: 'gold', text: `🔥 コンボ発動【令和のDX錬金術】（AI適性×副業）！年収+15%＆資産 +300万！` });
+    }
+
+    // 2. 現実ドレイン（物価高・社会保険料・加齢HP減少）
+    if (s.stageIdx >= 2) {
+      let drainMoney = Math.round((95 + s.stageIdx * 28) * s.region.costIndex);
+      if (s.era.id === 'inflation') drainMoney = Math.round(drainMoney * 1.22);
+      if (hasSkill(s, 'home') && s.era.id === 'rate_hike') drainMoney += 150;
+      if (hasSkill(s, 'frugality')) drainMoney = Math.round(drainMoney * 0.62);
+      s.money -= drainMoney;
+
+      const baseHpDrain = s.stageIdx >= 4 ? 8 : s.stageIdx >= 3 ? 5 : 3;
+      const hpDrain = hasSkill(s, 'ironbody') ? Math.max(2, Math.round(baseHpDrain * 0.55)) : baseHpDrain;
+      s.hp = clamp(s.hp - hpDrain, 0, 100);
+      s.logs.unshift({ type: 'info', text: `🧾 現実の維持コスト：物価・社保・生活費で -${drainMoney}万円 ／ 加齢疲労 HP -${hpDrain}` });
+    }
+
+    // 3. 波乱のランダムイベント（12種からステージ・確率に応じて発生）
+    const roll = Math.random();
+    if (s.region.carRequired && !s.movedToTokyo && (s.stageIdx === 2 || s.stageIdx === 4)) {
+      s.money -= 150;
+      s.carHitCount += 1;
+      s.logs.unshift({ type: 'bad', text: `🚗 地域イベント：${s.region.name}は車必須エリア！買い替え＆車検維持費で -150万円！` });
+    } else if (s.stageIdx === 2 && roll < 0.35) {
+      if (hasSkill(s, 'digital') || s.intel >= 68) {
+        const gain = 260;
+        s.money += gain;
+        s.logs.unshift({ type: 'gold', text: `🤖 波乱イベント：AI導入プロジェクトを主導し特別賞与 +${gain}万円！` });
+      } else {
+        s.income = Math.round(s.income * 0.90);
+        s.mental = clamp(s.mental - 10, 0, 100);
+        s.logs.unshift({ type: 'bad', text: `🤖 波乱イベント：AI自動化で業務縮小…年収 -10% / メンタル -10！` });
+      }
+    } else if (s.stageIdx === 3 && roll < 0.35) {
+      const bonus = 420;
+      s.money += bonus;
+      s.mental = clamp(s.mental + 8, 0, 100);
+      s.logs.unshift({ type: 'gold', text: `💍 波乱イベント：価値観の合うパートナーと共働き（パワーカップル化）！世帯資産 +${bonus}万円！` });
+    } else if (s.stageIdx === 3 && roll >= 0.72) {
+      const dmg = hasSkill(s, 'ironbody') ? 8 : 15;
+      s.hp = clamp(s.hp - dmg, 0, 100);
+      s.money -= 130;
+      s.logs.unshift({ type: 'bad', text: `🦷 波乱イベント：急な入院＆歯科治療のダブルパンチ！資産 -130万 / HP -${dmg}` });
+    } else if (s.stageIdx === 4 && roll < 0.35) {
+      const drop = Math.round(Math.max(200, Math.abs(s.money) * 0.22));
+      s.money -= drop;
+      s.mental = clamp(s.mental - 9, 0, 100);
+      s.logs.unshift({ type: 'bad', text: `📉 波乱イベント：〇〇ショック大暴落！評価額 -${drop}万円（長期ホールドで耐えろ！）` });
+    } else if (s.stageIdx === 4 && roll >= 0.68) {
+      s.money -= 230;
+      const hpLoss = hasSkill(s, 'ironbody') ? 6 : 11;
+      s.hp = clamp(s.hp - hpLoss, 0, 100);
+      s.logs.unshift({ type: 'bad', text: `🏠 波乱イベント：実家のリフォーム＆親の介護サポート発生！資産 -230万 / HP -${hpLoss}` });
+    } else if (s.stageIdx === 5 && roll < 0.30) {
+      const windfall = 360;
+      s.money += windfall;
+      s.mental = clamp(s.mental + 8, 0, 100);
+      s.logs.unshift({ type: 'gold', text: `📱 波乱イベント：発信・副業・資産配当が噛み合い臨時収入 +${windfall}万円！` });
+    } else if (s.stageIdx === 5 && roll >= 0.70) {
+      const taxHit = hasSkill(s, 'frugality') ? 120 : 200;
+      s.money -= taxHit;
+      s.logs.unshift({ type: 'bad', text: `🧾 波乱イベント：社会保険料引き上げ＆物価高騰の直撃！資産 -${taxHit}万円` });
     }
   }
 
@@ -410,27 +591,22 @@ window.WorldLifeGame = (() => {
     state.lastDelta = `${res.delta} — ${res.text}`;
     state.logs.unshift({ type: res.type, text: `【${stage.age}歳・${stage.era}】${res.text}（${res.delta}）` });
 
-    // 波乱のランダムイベント（ローグライク性）
-    const roll = Math.random();
-    if (state.region.carRequired && !state.movedToTokyo && (state.stageIdx === 2 || state.stageIdx === 4)) {
-      state.money -= 120;
-      state.carHitCount += 1;
-      state.logs.unshift({ type: 'bad', text: `🚗 地域イベント：${state.region.name}は車必須エリアのため、買い替え＆車検維持費で -120万円！` });
-    } else if (state.stageIdx === 3 && roll < 0.35) {
-      const bonus = 450;
-      state.money += bonus;
-      state.mental = clamp(state.mental + 8, 0, 100);
-      state.logs.unshift({ type: 'gold', text: `💍 波乱イベント：価値観の合うパートナーと共働き（パワーカップル化）！世帯資産 +${bonus}万円！` });
-    } else if (state.stageIdx === 4 && roll < 0.30) {
-      const drop = Math.round(Math.max(150, state.money * 0.2));
-      state.money -= drop;
-      state.logs.unshift({ type: 'bad', text: `📉 波乱イベント：〇〇ショック大暴落！一時的に評価額 -${drop}万円（長期ホールドで耐えろ！）` });
+    if (window.RealityApp) {
+      window.RealityApp.playSfx(res.type === 'bad' ? 'hit' : res.type === 'gold' ? 'heal' : 'click');
     }
+
+    applyTurnEffects(state);
 
     if (state.hp <= 0) {
       state.dead = true;
       state.finished = true;
       state.logs.unshift({ type: 'bad', text: `💀 ${state.age}歳でHPが尽きてしまった…。` });
+      saveRecord(calcResult(state));
+      if (window.RealityApp) window.RealityApp.markQuestCleared('world-life');
+    } else if (state.money <= -900) {
+      state.bankrupt = true;
+      state.finished = true;
+      state.logs.unshift({ type: 'bad', text: `💸 ${state.age}歳で債務超過（資産 ${state.money}万円）…令和サバイバル破産エンド！` });
       saveRecord(calcResult(state));
       if (window.RealityApp) window.RealityApp.markQuestCleared('world-life');
     } else if (state.stageIdx >= STAGES.length - 1) {
@@ -447,31 +623,68 @@ window.WorldLifeGame = (() => {
     render();
   }
 
+  // 🏆 黄金比チューニング済みランク計算（SSSは真の神レア：ランダム1〜3% / 戦略プレイ10〜18%）
   function calcResult(s) {
-    const moneyScore = Math.min(45, Math.max(0, Math.round((s.money / 2600) * 35)));
-    const hpScore = Math.round(s.hp * 0.25);
-    const mentalScore = Math.round(s.mental * 0.25);
-    const intScore = Math.round(s.intel * 0.15);
-    const total = s.dead ? Math.min(45, moneyScore + mentalScore) : Math.min(100, moneyScore + hpScore + mentalScore + intScore);
+    const moneyScore = Math.min(46, Math.max(0, Math.round((s.money / 4800) * 42)));
+    const hpScore = Math.round(s.hp * 0.22);
+    const mentalScore = Math.round(s.mental * 0.20);
+    const intScore = Math.round(s.intel * 0.12);
+    const comboBonus = s.combos.length * 3;
+    const total = (s.dead || s.bankrupt)
+      ? Math.min(42, Math.max(10, Math.round((moneyScore + mentalScore) * 0.7)))
+      : Math.min(100, moneyScore + hpScore + mentalScore + intScore + comboBonus);
 
-    const hensachi = (32 + total * 0.44).toFixed(1);
-    const topPct = total >= 90 ? '0.8%' : total >= 80 ? '3.5%' : total >= 70 ? '11.2%' : total >= 60 ? '24.8%' : total >= 50 ? '45.0%' : '72.0%';
+    const hensachi = (30 + total * 0.48).toFixed(1);
+    const topPct = total >= 88 ? '0.6%'
+      : total >= 81 ? '2.4%'
+      : total >= 74 ? '8.5%'
+      : total >= 65 ? '22.0%'
+      : total >= 54 ? '46.0%'
+      : total >= 42 ? '72.0%'
+      : '91.0%';
 
-    let rank = 'C', rareTitle = 'ステルス値上げを生き延びた令和の民';
-    if (s.dead) { rank = 'D'; rareTitle = '【BAD】社畜の果てに散った戦士'; }
-    else if (s.family.id === 'hard' && total >= 72) { rank = 'SSS'; rareTitle = '【SSR】親ガチャ破壊者（令和の下剋上マスター）'; }
-    else if (s.money >= 5000 && s.mental >= 75) { rank = 'SSS'; rareTitle = '【UR】親ガチャも相場も超越せしFIRE神'; }
-    else if (s.carHitCount >= 2 && s.money < 1500) { rank = 'B'; rareTitle = '【R】車検に魂を奪われた地方民'; }
-    else if (s.nisaStarted && !s.boughtHome && s.money >= 3000) { rank = 'S'; rareTitle = '【SR】複利の鬼・令和のインデックス仙人'; }
-    else if (s.region.realPower >= 510 && total >= 70) { rank = 'S'; rareTitle = '【UR】政府統計が認めた隠れ最強県民'; }
-    else if (total >= 80) { rank = 'S'; rareTitle = '自由と資産を掴んだ令和の勇者'; }
-    else if (total >= 62) { rank = 'A'; rareTitle = '堅実に日本を攻略した冒険者'; }
-    else if (total >= 48) { rank = 'B'; rareTitle = '物価高と増税を耐え抜いた市民'; }
+    let rank = 'C', rareTitle = 'ステルス値上げに翻弄された令和の民';
+    if (s.dead) {
+      rank = 'D';
+      rareTitle = '【BAD】社畜の果てに散った戦士';
+    } else if (s.bankrupt) {
+      rank = 'D';
+      rareTitle = '【BAD】令和の多重債務・破産王';
+    } else if (s.family.id === 'hard' && s.money >= 2900 && total >= 77) {
+      rank = 'SSS';
+      rareTitle = '【UR】親ガチャ破壊者（令和の下剋上神）';
+    } else if (s.money >= 4800 && s.hp >= 52 && s.mental >= 68 && total >= 82) {
+      rank = 'SSS';
+      rareTitle = '【UR】親ガチャも相場も超越せしFIRE神';
+    } else if (s.combos.includes('perpetual') && s.money >= 3400 && total >= 72) {
+      rank = 'SS';
+      rareTitle = '【SSR】複利の永久機関マスター';
+    } else if (s.combos.includes('ai_tycoon') && total >= 72) {
+      rank = 'SS';
+      rareTitle = '【SSR】AIバブルの覇者・DX億り人';
+    } else if (total >= 75 && s.money >= 3200) {
+      rank = 'SS';
+      rareTitle = '【SSR】日本政府統計を超越した勝ち組';
+    } else if (s.carHitCount >= 2 && s.money < 1500) {
+      rank = 'B';
+      rareTitle = '【R】車検に魂を奪われた地方民';
+    } else if (s.nisaStarted && !s.boughtHome && s.money >= 2200 && total >= 65) {
+      rank = 'S';
+      rareTitle = '【SR】複利の鬼・令和のインデックス仙人';
+    } else if (s.region.realPower >= 510 && total >= 66) {
+      rank = 'S';
+      rareTitle = '【SR】政府統計が認めた隠れ最強県民';
+    } else if (total >= 66) {
+      rank = 'S';
+      rareTitle = '自由と資産を掴んだ令和の勇者';
+    } else if (total >= 55) {
+      rank = 'A';
+      rareTitle = '堅実に日本を攻略した冒険者';
+    } else if (total >= 44) {
+      rank = 'B';
+      rareTitle = '物価高と増税を耐え抜いた市民';
+    }
     return { total, rank, rareTitle, hensachi, topPct };
-  }
-
-  function clamp(v, min, max) {
-    return Math.max(min, Math.min(max, v));
   }
 
   function render() {
@@ -486,25 +699,41 @@ window.WorldLifeGame = (() => {
       : '';
 
     if (!state) {
-      const prefOptions = window.REALITY_STATS.regions
+      const optionsHtml = window.REALITY_STATS.regions
         .map(r => `<option value="${r.name}">${r.icon} ${r.name}（平均${r.avgSalary}万 / 実質力${r.realPower}）</option>`)
         .join('');
 
       root.innerHTML = `
         ${vsBanner}
-        <div class="rpg-window" style="text-align:center; padding: 32px 20px;">
-          <div style="font-size: 3.2rem; margin-bottom: 8px;">🇯🇵</div>
-          <h2 class="pixel-title" style="font-size: 1.5rem; margin: 0 0 10px; color: var(--gold);">日本47都道府県×世帯×職業 人生サバイバルRPG</h2>
-          <p style="max-width: 650px; margin: 0 auto 20px; color: var(--text-secondary); font-size:0.92rem;">
-            厚労省・総務省の47都道府県統計＋ランダム時代トレンド（超インフレ／金利急騰／AIバブル）で人生を攻略！<br>
-            自己最高偏差値：<strong>${rec.bestHs > 0 ? rec.bestHs : '未記録'}</strong> ／ 獲得称号図鑑：<strong>${rec.unlockedTitles.length}種</strong>
+        <div class="rpg-window" style="text-align:center; padding: 30px 22px;">
+          <span class="tag tag-gold" style="margin-bottom:12px;">ローグライク v4.0・装備＆奥義搭載</span>
+          <h2 class="hero-title" style="font-size:clamp(1.5rem,3.6vw,2.3rem); margin-bottom:12px;">
+            日本47都道府県<br><span class="accent">人生サバイバルRPG</span>
+          </h2>
+          <p class="hero-lead" style="margin:0 auto 20px;">
+            厚労省・総務省のガチ統計で47都道府県×世帯年収×職業を生成。<br>
+            スキル習得・シナジーコンボ・1回限りの奥義を駆使し、<strong>出現率3%未満の神レア「RANK SSS」</strong>を目指せ！
           </p>
-          <div class="hero-actions" style="justify-content:center; margin-bottom: 16px;">
-            <button class="btn btn-primary" onclick="WorldLifeGame.start(null)">🎲 47都道府県ランダムガチャで開始</button>
+
+          ${rec.plays > 0 ? `
+            <div class="rpg-card" style="max-width:520px; margin:0 auto 20px; padding:12px 16px; background:rgba(6,9,19,0.65);">
+              <div style="font-size:0.84rem; color:var(--text-secondary);">
+                🏆 最高偏差値：<strong style="color:var(--gold); font-family:var(--font-mono);">${rec.bestHs.toFixed(1)}</strong> ／
+                プレイ回数：<strong>${rec.plays}回</strong> ／
+                称号図鑑：<strong style="color:var(--cyan);">${rec.unlockedTitles.length} / ${TOTAL_TITLES}</strong>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="hero-actions" style="justify-content:center; margin-bottom:18px;">
+            <button class="btn btn-primary" onclick="WorldLifeGame.start(null)">🎲 ランダム47都道府県ガチャで生まれる</button>
           </div>
-          <div style="max-width: 420px; margin: 0 auto; display:flex; gap:8px;">
-            <select id="pref-select" aria-label="都道府県を選ぶ">${prefOptions}</select>
-            <button class="btn btn-secondary" style="white-space:nowrap;" onclick="WorldLifeGame.start(document.getElementById('pref-select').value)">この県で開始</button>
+          <div style="max-width:440px; margin:0 auto; display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+            <select id="wl-pref-select" style="flex:1; min-width:220px;" aria-label="出身都道府県を選ぶ">
+              <option value="">自分の出身・居住県を選んでプレイ...</option>
+              ${optionsHtml}
+            </select>
+            <button class="btn btn-cyan btn-sm" onclick="WorldLifeGame.start(document.getElementById('wl-pref-select').value || null)">この県で開始</button>
           </div>
         </div>
       `;
@@ -513,31 +742,47 @@ window.WorldLifeGame = (() => {
 
     const s = state;
     const r = s.region;
+    const skillsHtml = s.skills.length > 0
+      ? `<div class="wl-skills-bar">${s.skills.map(id => {
+          const m = SKILL_META[id];
+          return m ? `<span class="wl-skill-chip" title="${m.desc}">${m.icon} ${m.label}</span>` : '';
+        }).join('')}${s.combos.length > 0 ? `<span class="wl-skill-chip wl-combo-chip">🔥 コンボ×${s.combos.length}</span>` : ''}</div>`
+      : `<div class="wl-skills-bar"><span class="wl-skill-empty">装備スキルなし（選択でパッシブ習得）</span></div>`;
 
     let bodyHtml = '';
     if (!s.finished) {
       const stage = STAGES[s.stageIdx];
       const choices = getChoicesForStage(s.stageIdx, s);
-      bodyHtml = `
-        <div class="rpg-card" style="margin-bottom: 16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <span class="tag tag-gold">TURN ${s.stageIdx + 1} / ${STAGES.length}</span>
-            <span class="tag tag-cyan">${stage.age}歳・${stage.era}</span>
-            <span class="tag">${s.era.icon} ${s.era.name}</span>
+      const trumpHtml = !s.trumpUsed
+        ? `
+          <div class="wl-trump-box">
+            <div class="wl-trump-head">⚡ 奥義コマンド（1プレイ1回限定・いつでも発動可）</div>
+            <div class="wl-trump-actions">
+              <button class="btn btn-secondary btn-sm" onclick="WorldLifeGame.useTrump('heal')">💊 有給＆療養<span>HP+24 / -90万</span></button>
+              <button class="btn btn-secondary btn-sm" onclick="WorldLifeGame.useTrump('hustle')">🔥 限界突破副業<span>資産UP / HP-12</span></button>
+              <button class="btn btn-secondary btn-sm" onclick="WorldLifeGame.useTrump('study')">💻 リスキリング<span>INT+18 / -60万</span></button>
+            </div>
           </div>
-          ${s.lastDelta ? `<div style="font-size:0.82rem; color:var(--emerald); margin-bottom:10px; padding:6px 10px; background:rgba(52,211,153,0.1); border-radius:6px;">▶ 直前の結果：${s.lastDelta}</div>` : ''}
-          <p style="margin:0 0 12px; font-size:0.98rem; font-weight:600;">${stage.prompt}</p>
+        `
+        : `<div class="wl-trump-used">⚡ 奥義：使用済み</div>`;
+
+      bodyHtml = `
+        <div class="rpg-window" style="margin-bottom: 16px; padding: 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <span class="tag tag-gold">STAGE ${s.stageIdx + 1} / ${STAGES.length} ｜ ${stage.age}歳・${stage.era}</span>
+            <span class="tag tag-cyan">${s.era.icon} ${s.era.name}</span>
+          </div>
+          <p style="margin:0 0 12px; color:var(--text-secondary); font-size:0.93rem;">${stage.prompt}</p>
+          ${s.lastDelta ? `<div class="dialogue-box" style="margin:0 0 14px; font-size:0.86rem;">▶ 前ターン：${s.lastDelta}</div>` : ''}
           <div class="choice-list">
-            ${choices.map((ch, idx) => `
+            ${choices.map((c, idx) => `
               <button class="choice-btn" onclick="WorldLifeGame.choose(${idx})">
-                <div>
-                  <div style="font-weight:700; margin-bottom:2px;">${ch.title}</div>
-                  <div style="font-size:0.8rem; color:var(--text-muted);">${ch.sub}</div>
-                </div>
-                <span style="color:var(--gold); font-weight:700;">▶</span>
+                <span class="choice-title">${c.title}</span>
+                <span class="choice-sub">${c.sub}</span>
               </button>
             `).join('')}
           </div>
+          ${trumpHtml}
         </div>
       `;
     } else {
@@ -555,16 +800,17 @@ window.WorldLifeGame = (() => {
           : { id: 'retirement', label: '🕳️ 老後資金ダンジョンで95歳まで検証する' };
 
       const offer = s.money < 2000 ? window.REALITY_STATS.affiliateOffers.fp_consult : window.REALITY_STATS.affiliateOffers.nisa_account;
+      const rankColor = res.rank === 'SSS' ? '#f5c542' : res.rank === 'SS' ? '#38bdf8' : res.rank === 'S' ? '#34d399' : res.rank === 'D' ? '#f87171' : '#cbd5e1';
 
       bodyHtml = `
         <div class="rpg-window" style="margin-bottom: 16px; text-align:center;">
           <span class="tag tag-gold">JAPAN LIFE QUEST RESULT</span>
-          <div style="font-family:var(--font-pixel); font-size:2.2rem; color:var(--gold); margin:10px 0 4px;">RANK ${res.rank} ／ 偏差値 ${res.hensachi}</div>
+          <div style="font-family:var(--font-pixel); font-size:2.3rem; color:${rankColor}; margin:10px 0 4px;">RANK ${res.rank} ／ 偏差値 ${res.hensachi}</div>
           <div style="font-size:1.1rem; font-weight:700; margin-bottom:8px;">${res.rareTitle}（全国上位 ${res.topPct}）</div>
           ${vsResultHtml}
-          <p style="color:var(--text-secondary); margin:0 0 16px; font-size:0.92rem;">
+          <p style="color:var(--text-secondary); margin:0 0 14px; font-size:0.92rem;">
             ${r.icon} ${r.name}（${s.family.label} / ${s.job.icon}${s.job.name}）で ${s.age}歳までサバイバル！<br>
-            最終資産：<strong>${s.money.toLocaleString()}万円</strong> ／ 人生スコア：<strong>${res.total} / 100</strong>
+            最終資産：<strong>${s.money.toLocaleString()}万円</strong> ／ 人生スコア：<strong>${res.total} / 100</strong> ／ 称号図鑑：<strong>${rec.unlockedTitles.length}/${TOTAL_TITLES}</strong>
           </p>
           <div class="hero-actions" style="justify-content:center; margin-bottom:18px;">
             <button class="btn btn-primary" onclick="WorldLifeGame.start(null)">🎲 もう一度生まれ直す</button>
@@ -593,13 +839,14 @@ window.WorldLifeGame = (() => {
           <button class="btn btn-secondary btn-sm" onclick="WorldLifeGame.start(null)">↻ 生まれ直す</button>
         </div>
 
-        <div class="life-header-stats" style="margin-bottom:0;">
+        <div class="life-header-stats" style="margin-bottom:10px;">
           <div class="stat-pill"><span class="stat-pill-label">年齢</span><span class="stat-pill-val">${s.age}歳</span></div>
           <div class="stat-pill"><span class="stat-pill-label">資産</span><span class="stat-pill-val" style="color:${s.money >= 0 ? 'var(--gold)' : 'var(--crimson)'};">${s.money.toLocaleString()}万</span></div>
           <div class="stat-pill"><span class="stat-pill-label">HP</span><span class="stat-pill-val" style="color:${s.hp > 40 ? 'var(--emerald)' : 'var(--crimson)'};">${s.hp}</span></div>
           <div class="stat-pill"><span class="stat-pill-label">メンタル</span><span class="stat-pill-val" style="color:var(--cyan);">${s.mental}</span></div>
           <div class="stat-pill"><span class="stat-pill-label">知識</span><span class="stat-pill-val">${s.intel}</span></div>
         </div>
+        ${skillsHtml}
       </div>
 
       ${bodyHtml}
@@ -634,15 +881,17 @@ window.WorldLifeGame = (() => {
   function shareX() {
     if (!state) return;
     const res = calcResult(state);
-    const comment = parseFloat(res.hensachi) >= 65
-      ? '完全に勝ち組ルート引いたわ、誰かこの記録超えてみろ👇'
+    const comment = res.rank === 'SSS'
+      ? '出現率数%の神レア【RANK SSS】叩き出した！！誰かこの記録超えてみろ👇'
       : state.dead
         ? '過労でHP0になって草…みんな自分の出身県で生き残れる？👇'
-        : '令和の日本サバイバルきつすぎない？あなたの県は何モード？👇';
+        : state.bankrupt
+          ? '物価高と増税で破産エンドになったんだが…誰か助けて👇'
+          : '令和の日本サバイバルきつすぎない？あなたの県は何モード？👇';
     const vsUrl = `https://okanerpg.com/japan-life/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}`;
     const text = `【現実直視RPG｜日本47都道府県・人生ガチャ】\n${state.region.icon}${state.region.name}×${state.job.icon}${state.job.name}で最終資産${state.money.toLocaleString()}万円！\n結果：RANK ${res.rank}（偏差値${res.hensachi} / ${res.rareTitle}）\n${comment}\n#現実直視RPG #日本人生ガチャ`;
     window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(vsUrl)}`, '_blank', 'noopener,noreferrer');
   }
 
-  return { start, startWithPreset, choose, render, downloadCard, shareX };
+  return { start, startWithPreset, choose, useTrump, render, downloadCard, shareX };
 })();
