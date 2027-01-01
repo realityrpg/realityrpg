@@ -1,0 +1,86 @@
+{
+  "japan-life": {
+    "slug": "japan-life",
+    "viewId": "world-life",
+    "title": "【無料】日本47都道府県×世帯年収 人生ガチャRPG｜現実直視RPG",
+    "desc": "厚労省・総務省の政府統計をもとに47都道府県×世帯年収×職業で人生サバイバル！全国偏差値と隠しレア称号をXでシェアしよう（登録不要・無料）。",
+    "ogTitle": "日本47都道府県・人生ガチャRPG｜現実直視RPG",
+    "ogDesc": "厚労省・総務省の政府統計をもとに47都道府県×世帯年収×職業で人生サバイバル！全国偏差値と隠しレア称号をXでシェアしよう（登録不要・無料）。",
+    "ogImage": "https://okanerpg.com/assets/ogp-japan-life.jpg?v=2",
+    "faqJsonLd": "{\"@context\": \"https://schema.org\", \"@type\": \"FAQPage\", \"mainEntity\": [{\"@type\": \"Question\", \"name\": \"47都道府県の年収や物価データは何をもとにしていますか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"厚生労働省「賃金構造基本統計調査」の都道府県別賃金データおよび総務省「小売物価統計調査」「家計調査」をもとにモデル化しています。\"}}, {\"@type\": \"Question\", \"name\": \"実質購買力スコアとは何ですか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"都道府県の平均年収を物価指数（家賃含む生活コスト水準）で割った独自指標です。東京は額面年収が高い一方、物価も高いため、愛知・福井・富山などが実質購買力で上位に入ります。\"}}, {\"@type\": \"Question\", \"name\": \"登録や個人情報の入力は必要ですか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"一切不要です。すべてブラウザ内で計算され、入力データやプレイ結果が外部サーバーに送信されることはありません。\"}}]}",
+    "heroHtml": "<div class=\"rpg-card\" style=\"margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.4);\">\n        <h1 class=\"pixel-title\" style=\"margin:0 0 6px; font-size:1.38rem; color:var(--gold);\">🇯🇵 日本47都道府県・人生サバイバルRPG</h1>\n        <p style=\"margin:0; font-size:0.88rem; color:var(--text-secondary);\">厚生労働省「賃金構造基本統計調査」と総務省「家計調査」をもとに、47都道府県の平均賃金・物価指数・進学率・車維持費をリアルに反映した人生シミュレーションです。</p>\n      </div>",
+    "seoHtml": "<div class=\"rpg-card page-seo-card\">\n        <h2>❓ よくある質問（FAQ）＆ 公的統計の出典</h2>\n        <div class=\"faq-item\"><h3>Q. 47都道府県の年収や物価データは何をもとにしていますか？</h3><p>厚生労働省「賃金構造基本統計調査」の都道府県別賃金データおよび総務省「小売物価統計調査」「家計調査」をもとにモデル化しています。</p></div><div class=\"faq-item\"><h3>Q. 実質購買力スコアとは何ですか？</h3><p>都道府県の平均年収を物価指数（家賃含む生活コスト水準）で割った独自指標です。東京は額面年収が高い一方、物価も高いため、愛知・福井・富山などが実質購買力で上位に入ります。</p></div><div class=\"faq-item\"><h3>Q. 登録や個人情報の入力は必要ですか？</h3><p>一切不要です。すべてブラウザ内で計算され、入力データやプレイ結果が外部サーバーに送信されることはありません。</p></div>\n        <h3>📚 参照している公的統計（一次ソース）</h3>\n        <ul style=\"padding-left:20px; margin:6px 0 0;\"><li><a href=\"https://www.mhlw.go.jp/toukei/list/chinginkouzou.html\" target=\"_blank\" rel=\"noopener noreferrer\">厚生労働省「賃金構造基本統計調査」</a></li><li><a href=\"https://www.stat.go.jp/data/kakei/\" target=\"_blank\" rel=\"noopener noreferrer\">総務省統計局「家計調査」</a></li></ul>\n      </div>"
+  },
+  "tax": {
+    "slug": "tax",
+    "viewId": "tax",
+    "title": "【無料】年収別 手取り計算シミュレーション｜税金・社保を一発診断【現実直視RPG】",
+    "desc": "額面年収200万〜2,000万円の手取り額・所得税・住民税・社会保険料を瞬時に計算！iDeCo・ふるさと納税の節税効果もRPGバトル形式で体験できます。",
+    "ogTitle": "年収別 手取り計算シミュレーション｜現実直視RPG",
+    "ogDesc": "額面年収200万〜2,000万円の手取り額・所得税・住民税・社会保険料を瞬時に計算！iDeCo・ふるさと納税の節税効果もRPGバトル形式で体験できます。",
+    "ogImage": "https://okanerpg.com/assets/ogp-tax.jpg?v=2",
+    "faqJsonLd": "{\"@context\": \"https://schema.org\", \"@type\": \"FAQPage\", \"mainEntity\": [{\"@type\": \"Question\", \"name\": \"年収500万円の手取りはおよそいくらですか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"独身・扶養なしの会社員の場合、社会保険料（約75万円）と所得税・住民税（約35万円）が差し引かれ、年間手取りは約390万円（手取り率約78%・月約32.5万円目安）となります。\"}}, {\"@type\": \"Question\", \"name\": \"ふるさと納税やiDeCoでどれくらい節税できますか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"ふるさと納税は実質2,000円負担で住民税・所得税の控除を受けながら返礼品を得られます。iDeCoは掛金全額が所得控除となり、所得税＋住民税の負担を毎年軽減できます。\"}}, {\"@type\": \"Question\", \"name\": \"計算結果は実際の給与明細と完全に一致しますか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"協会けんぽの平均料率や標準的な控除を前提とした概算モデルです。扶養人数、賞与比率、自治体ごとの住民税、生命保険料控除等により実際の金額は異なります。\"}}]}",
+    "heroHtml": "<div class=\"rpg-card\" style=\"margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.4);\">\n        <h1 class=\"pixel-title\" style=\"margin:0 0 6px; font-size:1.38rem; color:var(--gold);\">💸 年収別 手取り計算シミュレーション（給与明細ダンジョン）</h1>\n        <p style=\"margin:0; font-size:0.88rem; color:var(--text-secondary);\">国税庁の給与所得控除・所得税速算表と社会保険料の標準報酬月額モデルをもとに、額面年収から差し引かれる税金・社会保険料と実質手取り額を可視化します。</p>\n      </div>",
+    "seoHtml": "<div class=\"rpg-card page-seo-card\">\n        <h2>❓ よくある質問（FAQ）＆ 公的統計の出典</h2>\n        <div class=\"faq-item\"><h3>Q. 年収500万円の手取りはおよそいくらですか？</h3><p>独身・扶養なしの会社員の場合、社会保険料（約75万円）と所得税・住民税（約35万円）が差し引かれ、年間手取りは約390万円（手取り率約78%・月約32.5万円目安）となります。</p></div><div class=\"faq-item\"><h3>Q. ふるさと納税やiDeCoでどれくらい節税できますか？</h3><p>ふるさと納税は実質2,000円負担で住民税・所得税の控除を受けながら返礼品を得られます。iDeCoは掛金全額が所得控除となり、所得税＋住民税の負担を毎年軽減できます。</p></div><div class=\"faq-item\"><h3>Q. 計算結果は実際の給与明細と完全に一致しますか？</h3><p>協会けんぽの平均料率や標準的な控除を前提とした概算モデルです。扶養人数、賞与比率、自治体ごとの住民税、生命保険料控除等により実際の金額は異なります。</p></div>\n        <h3>📚 参照している公的統計（一次ソース）</h3>\n        <ul style=\"padding-left:20px; margin:6px 0 0;\"><li><a href=\"https://www.nta.go.jp/publication/statistics/kokuzeicho/minkan/top.htm\" target=\"_blank\" rel=\"noopener noreferrer\">国税庁「民間給与実態統計調査」</a></li><li><a href=\"https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm\" target=\"_blank\" rel=\"noopener noreferrer\">国税庁「所得税の税率」</a></li></ul>\n      </div>"
+  },
+  "mortgage": {
+    "slug": "mortgage",
+    "viewId": "mortgage",
+    "title": "【無料】住宅ローン金利上昇シミュレーション｜+1.0%・+1.5%耐久チェック【現実直視RPG】",
+    "desc": "変動金利が+1.0%・+1.5%上昇したら毎月返済額と総返済額はいくら増える？借り換え・繰上返済・固定化の効果をRPGバトル形式で即検証。",
+    "ogTitle": "住宅ローン金利上昇シミュレーション｜現実直視RPG",
+    "ogDesc": "変動金利が+1.0%・+1.5%上昇したら毎月返済額と総返済額はいくら増える？借り換え・繰上返済・固定化の効果をRPGバトル形式で即検証。",
+    "ogImage": "https://okanerpg.com/assets/ogp-mortgage.jpg?v=2",
+    "faqJsonLd": "{\"@context\": \"https://schema.org\", \"@type\": \"FAQPage\", \"mainEntity\": [{\"@type\": \"Question\", \"name\": \"変動金利が+1.0%上がると総返済額はどれくらい増えますか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"借入残高4,000万円・残35年・金利0.5%のケースでは、金利が+1.0%上昇すると毎月返済額が約1.9万円増え、総返済額は約780万円以上増加する試算になります。\"}}, {\"@type\": \"Question\", \"name\": \"5年ルール・125%ルールがあれば安心ですか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"5年ルール・125%ルールは毎月の返済額急増を一時的に抑える仕組みであり、利息の増加自体が免除されるわけではありません。未払利息が発生するリスクもあるため早めの対策が重要です。\"}}, {\"@type\": \"Question\", \"name\": \"金利上昇への現実的な対策は何がありますか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"他行への低金利借り換え診断、手元資金での一部繰上返済、固定金利への切り替え検討の3つが代表的な対策です。\"}}]}",
+    "heroHtml": "<div class=\"rpg-card\" style=\"margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.4);\">\n        <h1 class=\"pixel-title\" style=\"margin:0 0 6px; font-size:1.38rem; color:var(--gold);\">🏠 住宅ローン金利上昇シミュレーション（変動金利の魔王城）</h1>\n        <p style=\"margin:0; font-size:0.88rem; color:var(--text-secondary);\">住宅金融支援機構の調査データを参考に、借入残高・残期間・現在金利から金利上昇時の返済増額と家計耐久度をリアルタイム試算します。</p>\n      </div>",
+    "seoHtml": "<div class=\"rpg-card page-seo-card\">\n        <h2>❓ よくある質問（FAQ）＆ 公的統計の出典</h2>\n        <div class=\"faq-item\"><h3>Q. 変動金利が+1.0%上がると総返済額はどれくらい増えますか？</h3><p>借入残高4,000万円・残35年・金利0.5%のケースでは、金利が+1.0%上昇すると毎月返済額が約1.9万円増え、総返済額は約780万円以上増加する試算になります。</p></div><div class=\"faq-item\"><h3>Q. 5年ルール・125%ルールがあれば安心ですか？</h3><p>5年ルール・125%ルールは毎月の返済額急増を一時的に抑える仕組みであり、利息の増加自体が免除されるわけではありません。未払利息が発生するリスクもあるため早めの対策が重要です。</p></div><div class=\"faq-item\"><h3>Q. 金利上昇への現実的な対策は何がありますか？</h3><p>他行への低金利借り換え診断、手元資金での一部繰上返済、固定金利への切り替え検討の3つが代表的な対策です。</p></div>\n        <h3>📚 参照している公的統計（一次ソース）</h3>\n        <ul style=\"padding-left:20px; margin:6px 0 0;\"><li><a href=\"https://www.jhf.go.jp/about/research/loan_flat35.html\" target=\"_blank\" rel=\"noopener noreferrer\">住宅金融支援機構「フラット35利用者調査」</a></li></ul>\n      </div>"
+  },
+  "income": {
+    "slug": "income",
+    "viewId": "income",
+    "title": "【無料】生涯年収・インフレ目減りシミュレーション｜国税庁統計比較【現実直視RPG】",
+    "desc": "現在の年齢・年収・昇給率から定年までの生涯年収とインフレによる実質価値の目減りを計算。転職・新NISAでインフレ魔王に対抗しよう。",
+    "ogTitle": "生涯年収＆インフレ目減りシミュレーション｜現実直視RPG",
+    "ogDesc": "現在の年齢・年収・昇給率から定年までの生涯年収とインフレによる実質価値の目減りを計算。転職・新NISAでインフレ魔王に対抗しよう。",
+    "ogImage": "https://okanerpg.com/assets/ogp-income.jpg?v=2",
+    "faqJsonLd": "{\"@context\": \"https://schema.org\", \"@type\": \"FAQPage\", \"mainEntity\": [{\"@type\": \"Question\", \"name\": \"インフレ率2%が続くと現金の価値はどれくらい下がりますか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"年率2%の物価上昇が20年続くと、物価は約1.49倍になり、同じ1,000万円の現金でも実質購買力は約670万円相当まで目減りします。\"}}, {\"@type\": \"Question\", \"name\": \"インフレに対抗する現実的な方法はありますか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"スキルアップや転職による人的資本（収入）の引き上げと、新NISA等を活用した株式インデックスなどのインフレ耐性資産への長期積立の併用が王道です。\"}}]}",
+    "heroHtml": "<div class=\"rpg-card\" style=\"margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.4);\">\n        <h1 class=\"pixel-title\" style=\"margin:0 0 6px; font-size:1.38rem; color:var(--gold);\">📈 生涯年収＆インフレ目減りシミュレーション</h1>\n        <p style=\"margin:0; font-size:0.88rem; color:var(--text-secondary);\">国税庁・厚生労働省の賃金統計と比較しながら、物価上昇（インフレ）によって現金・給与の実質購買力がどれだけ削られるかを可視化します。</p>\n      </div>",
+    "seoHtml": "<div class=\"rpg-card page-seo-card\">\n        <h2>❓ よくある質問（FAQ）＆ 公的統計の出典</h2>\n        <div class=\"faq-item\"><h3>Q. インフレ率2%が続くと現金の価値はどれくらい下がりますか？</h3><p>年率2%の物価上昇が20年続くと、物価は約1.49倍になり、同じ1,000万円の現金でも実質購買力は約670万円相当まで目減りします。</p></div><div class=\"faq-item\"><h3>Q. インフレに対抗する現実的な方法はありますか？</h3><p>スキルアップや転職による人的資本（収入）の引き上げと、新NISA等を活用した株式インデックスなどのインフレ耐性資産への長期積立の併用が王道です。</p></div>\n        <h3>📚 参照している公的統計（一次ソース）</h3>\n        <ul style=\"padding-left:20px; margin:6px 0 0;\"><li><a href=\"https://www.nta.go.jp/publication/statistics/kokuzeicho/minkan/top.htm\" target=\"_blank\" rel=\"noopener noreferrer\">国税庁「民間給与実態統計調査」</a></li><li><a href=\"https://www.mhlw.go.jp/toukei/list/chinginkouzou.html\" target=\"_blank\" rel=\"noopener noreferrer\">厚生労働省「賃金構造基本統計調査」</a></li></ul>\n      </div>"
+  },
+  "fixed": {
+    "slug": "fixed",
+    "viewId": "fixed",
+    "title": "【無料】固定費見直し・10年間ダメージ診断｜通信費・保険・サブスク【現実直視RPG】",
+    "desc": "毎月のスマホ代・ネット回線・保険料・サブスクを総務省「家計調査」と比較！10年間の累計出費と最優先で削減すべき固定費をRPG形式で診断。",
+    "ogTitle": "固定費パラサイト討伐シミュレーション｜現実直視RPG",
+    "ogDesc": "毎月のスマホ代・ネット回線・保険料・サブスクを総務省「家計調査」と比較！10年間の累計出費と最優先で削減すべき固定費をRPG形式で診断。",
+    "ogImage": "https://okanerpg.com/assets/ogp-fixed.jpg?v=2",
+    "faqJsonLd": "{\"@context\": \"https://schema.org\", \"@type\": \"FAQPage\", \"mainEntity\": [{\"@type\": \"Question\", \"name\": \"固定費削減が投資より優先されるのはなぜですか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"月1万円の固定費削減は、税金がかからず確実に年間12万円（10年で120万円）の手取り増と同じ効果があり、ノーリスクで即効性が高いためです。\"}}, {\"@type\": \"Question\", \"name\": \"日本の世帯平均の通信費はいくらですか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"総務省統計局「家計調査」では二人以上世帯の通信費は月約11,780円となっています。格安SIMや光回線の見直しで大幅削減できるケースが多くあります。\"}}]}",
+    "heroHtml": "<div class=\"rpg-card\" style=\"margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.4);\">\n        <h1 class=\"pixel-title\" style=\"margin:0 0 6px; font-size:1.38rem; color:var(--gold);\">👾 固定費見直し・10年間ダメージ診断（固定費パラサイト討伐）</h1>\n        <p style=\"margin:0; font-size:0.88rem; color:var(--text-secondary);\">総務省「家計調査」の世帯平均と比較し、毎月の固定費が10年間でどれだけの資産を奪っているかを計算。ノーリスクで手取りを増やす優先順位を特定します。</p>\n      </div>",
+    "seoHtml": "<div class=\"rpg-card page-seo-card\">\n        <h2>❓ よくある質問（FAQ）＆ 公的統計の出典</h2>\n        <div class=\"faq-item\"><h3>Q. 固定費削減が投資より優先されるのはなぜですか？</h3><p>月1万円の固定費削減は、税金がかからず確実に年間12万円（10年で120万円）の手取り増と同じ効果があり、ノーリスクで即効性が高いためです。</p></div><div class=\"faq-item\"><h3>Q. 日本の世帯平均の通信費はいくらですか？</h3><p>総務省統計局「家計調査」では二人以上世帯の通信費は月約11,780円となっています。格安SIMや光回線の見直しで大幅削減できるケースが多くあります。</p></div>\n        <h3>📚 参照している公的統計（一次ソース）</h3>\n        <ul style=\"padding-left:20px; margin:6px 0 0;\"><li><a href=\"https://www.stat.go.jp/data/kakei/\" target=\"_blank\" rel=\"noopener noreferrer\">総務省統計局「家計調査」</a></li></ul>\n      </div>"
+  },
+  "retirement": {
+    "slug": "retirement",
+    "viewId": "retirement",
+    "title": "【無料】老後資金シミュレーション｜何歳で貯金が尽きるかグラフ予測【現実直視RPG】",
+    "desc": "現在の貯蓄・毎月の積立・利回りから老後資金の推移を95歳までリアルタイムグラフ予測！老後2000万円問題のリアルを総務省統計で検証。",
+    "ogTitle": "老後資金・資産寿命シミュレーション｜現実直視RPG",
+    "ogDesc": "現在の貯蓄・毎月の積立・利回りから老後資金の推移を95歳までリアルタイムグラフ予測！老後2000万円問題のリアルを総務省統計で検証。",
+    "ogImage": "https://okanerpg.com/assets/ogp-retirement.jpg?v=2",
+    "faqJsonLd": "{\"@context\": \"https://schema.org\", \"@type\": \"FAQPage\", \"mainEntity\": [{\"@type\": \"Question\", \"name\": \"老後の毎月不足額は平均いくらですか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"総務省「家計調査」の高齢夫婦無職世帯では、実収入に対する消費支出等の不足額が月約3.4万円（年間約41万円）とされています。\"}}, {\"@type\": \"Question\", \"name\": \"資産寿命を延ばすには何が一番効果的ですか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"毎月の積立額アップ（固定費削減）、新NISAを活用した長期複利運用、65歳以降のゆるやかな就労継続の3つを組み合わせると資産寿命が大きく伸びます。\"}}]}",
+    "heroHtml": "<div class=\"rpg-card\" style=\"margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.4);\">\n        <h1 class=\"pixel-title\" style=\"margin:0 0 6px; font-size:1.38rem; color:var(--gold);\">🕳️ 老後資金・資産寿命シミュレーション（老後2000万の虚無）</h1>\n        <p style=\"margin:0; font-size:0.88rem; color:var(--text-secondary);\">総務省「家計調査」の高齢夫婦無職世帯データをもとに、現在の積立ペースと運用利回りで95歳まで資産が持つかどうかをグラフで可視化します。</p>\n      </div>",
+    "seoHtml": "<div class=\"rpg-card page-seo-card\">\n        <h2>❓ よくある質問（FAQ）＆ 公的統計の出典</h2>\n        <div class=\"faq-item\"><h3>Q. 老後の毎月不足額は平均いくらですか？</h3><p>総務省「家計調査」の高齢夫婦無職世帯では、実収入に対する消費支出等の不足額が月約3.4万円（年間約41万円）とされています。</p></div><div class=\"faq-item\"><h3>Q. 資産寿命を延ばすには何が一番効果的ですか？</h3><p>毎月の積立額アップ（固定費削減）、新NISAを活用した長期複利運用、65歳以降のゆるやかな就労継続の3つを組み合わせると資産寿命が大きく伸びます。</p></div>\n        <h3>📚 参照している公的統計（一次ソース）</h3>\n        <ul style=\"padding-left:20px; margin:6px 0 0;\"><li><a href=\"https://www.stat.go.jp/data/kakei/\" target=\"_blank\" rel=\"noopener noreferrer\">総務省統計局「家計調査」</a></li></ul>\n      </div>"
+  },
+  "education": {
+    "slug": "education",
+    "viewId": "education",
+    "title": "【無料】子育て教育費シミュレーション｜幼稚園〜大学の総額計算【現実直視RPG】",
+    "desc": "公立・私立の進路ルートと子どもの人数から幼稚園〜大学までの教育費総額と毎月必要積立額を文部科学省統計ベースで即算出！",
+    "ogTitle": "子育て教育費シミュレーション｜現実直視RPG",
+    "ogDesc": "公立・私立の進路ルートと子どもの人数から幼稚園〜大学までの教育費総額と毎月必要積立額を文部科学省統計ベースで即算出！",
+    "ogImage": "https://okanerpg.com/assets/ogp-education.jpg?v=2",
+    "faqJsonLd": "{\"@context\": \"https://schema.org\", \"@type\": \"FAQPage\", \"mainEntity\": [{\"@type\": \"Question\", \"name\": \"子ども1人の教育費は全部でいくらかかりますか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"すべて公立ルートで約800万〜1,000万円、幼稚園から大学まで私立ルート（理系・下宿含む）では2,300万円以上になるケースもあります。\"}}, {\"@type\": \"Question\", \"name\": \"児童手当を全額貯めるとどれくらいになりますか？\", \"acceptedAnswer\": {\"@type\": \"Answer\", \"text\": \"現行の児童手当制度（高校卒業まで支給・所得制限撤廃）を全額貯蓄すると、子ども1人あたり約234万円の教育資金の土台を作ることができます。\"}}]}",
+    "heroHtml": "<div class=\"rpg-card\" style=\"margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.4);\">\n        <h1 class=\"pixel-title\" style=\"margin:0 0 6px; font-size:1.38rem; color:var(--gold);\">🐉 子育て教育費シミュレーション（教育費ドラゴン診断）</h1>\n        <p style=\"margin:0; font-size:0.88rem; color:var(--text-secondary);\">文部科学省「子供の学習費調査」および日本政策金融公庫の統計をもとに、公立・私立別の進路ルートごとの教育費総額と月間積立目安を試算します。</p>\n      </div>",
+    "seoHtml": "<div class=\"rpg-card page-seo-card\">\n        <h2>❓ よくある質問（FAQ）＆ 公的統計の出典</h2>\n        <div class=\"faq-item\"><h3>Q. 子ども1人の教育費は全部でいくらかかりますか？</h3><p>すべて公立ルートで約800万〜1,000万円、幼稚園から大学まで私立ルート（理系・下宿含む）では2,300万円以上になるケースもあります。</p></div><div class=\"faq-item\"><h3>Q. 児童手当を全額貯めるとどれくらいになりますか？</h3><p>現行の児童手当制度（高校卒業まで支給・所得制限撤廃）を全額貯蓄すると、子ども1人あたり約234万円の教育資金の土台を作ることができます。</p></div>\n        <h3>📚 参照している公的統計（一次ソース）</h3>\n        <ul style=\"padding-left:20px; margin:6px 0 0;\"><li><a href=\"https://www.mext.go.jp/b_menu/toukei/chousa03/gakushuuhi/1268091.htm\" target=\"_blank\" rel=\"noopener noreferrer\">文部科学省「子供の学習費調査」</a></li></ul>\n      </div>"
+  }
+}

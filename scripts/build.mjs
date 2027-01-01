@@ -1,0 +1,379 @@
+#!/usr/bin/env node
+// =========================================================================
+// 🛠️ 現実直視RPG 静的サイト生成＆プログラムSEOビルドスクリプト (依存ゼロ)
+// 使い方: node scripts/build.mjs
+// 生成物:
+//   - ルート (index.html)
+//   - 既存7クエストページ (/japan-life/, /tax/, /mortgage/, /income/, /fixed/, /retirement/, /education/)
+//   - 年収別・手取りSEOページ 16ページ (/tax/200man/ 〜 /tax/1500man/)
+//   - 47都道府県別・人生攻略SEOページ 47ページ (/japan-life/hokkaido/ 〜 /japan-life/okinawa/)
+//   - sitemap.xml (全71URL自動生成)
+// =========================================================================
+
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const SITE_URL = 'https://okanerpg.com';
+const ASSET_VERSION = '5';
+const LASTMOD = new Date().toISOString().slice(0, 10);
+
+const template = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8');
+const basePages = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/base-pages.json'), 'utf8'));
+
+// Load REALITY_STATS from assets/stats-data.js safely via vm
+const statsCode = fs.readFileSync(path.join(ROOT, 'assets/stats-data.js'), 'utf8');
+const sandbox = { window: {} };
+vm.runInNewContext(statsCode, sandbox);
+const STATS = sandbox.window.REALITY_STATS;
+
+const PREF_SLUGS = {
+  '北海道': 'hokkaido', '青森県': 'aomori', '岩手県': 'iwate', '宮城県': 'miyagi',
+  '秋田県': 'akita', '山形県': 'yamagata', '福島県': 'fukushima', '茨城県': 'ibaraki',
+  '栃木県': 'tochigi', '群馬県': 'gunma', '埼玉県': 'saitama', '千葉県': 'chiba',
+  '東京都': 'tokyo', '神奈川県': 'kanagawa', '新潟県': 'niigata', '富山県': 'toyama',
+  '石川県': 'ishikawa', '福井県': 'fukui', '山梨県': 'yamanashi', '長野県': 'nagano',
+  '岐阜県': 'gifu', '静岡県': 'shizuoka', '愛知県': 'aichi', '三重県': 'mie',
+  '滋賀県': 'shiga', '京都府': 'kyoto', '大阪府': 'osaka', '兵庫県': 'hyogo',
+  '奈良県': 'nara', '和歌山県': 'wakayama', '鳥取県': 'tottori', '島根県': 'shimane',
+  '岡山県': 'okayama', '広島県': 'hiroshima', '山口県': 'yamaguchi', '徳島県': 'tokushima',
+  '香川県': 'kagawa', '愛媛県': 'ehime', '高知県': 'kochi', '福岡県': 'fukuoka',
+  '佐賀県': 'saga', '長崎県': 'nagasaki', '熊本県': 'kumamoto', '大分県': 'oita',
+  '宮崎県': 'miyazaki', '鹿児島県': 'kagoshima', '沖縄県': 'okinawa'
+};
+
+const TAX_TIERS = [200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 800, 900, 1000, 1200, 1500];
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function calcTaxStatic(gross) {
+  const shaho = Math.min(135, Math.round(gross * 0.148));
+  const salaryDed = gross <= 162.5 ? 55 : gross <= 360 ? gross * 0.3 + 8 : gross <= 660 ? gross * 0.2 + 44 : gross <= 850 ? gross * 0.1 + 110 : 195;
+  const taxable = Math.max(0, gross - shaho - salaryDed - 48);
+  let incomeTax = 0;
+  if (taxable <= 195) incomeTax = taxable * 0.05;
+  else if (taxable <= 330) incomeTax = taxable * 0.10 - 9.75;
+  else if (taxable <= 695) incomeTax = taxable * 0.20 - 42.75;
+  else if (taxable <= 900) incomeTax = taxable * 0.23 - 63.6;
+  else incomeTax = taxable * 0.33 - 153.6;
+  incomeTax = Math.max(0, Math.round(incomeTax));
+  const residentTax = Math.max(0, Math.round(taxable * 0.10));
+  const totalTax = shaho + incomeTax + residentTax;
+  const net = Math.max(0, gross - totalTax);
+  const takeHomePct = Math.round((net / Math.max(1, gross)) * 100);
+  const monthlyNet = Math.round((net * 10000) / 12);
+  const furusatoLimit = Math.max(1.5, Math.round((residentTax * 0.24 + 0.4) * 10) / 10);
+  const idecoAnnualSave = Math.round(27.6 * (taxable > 330 ? 0.30 : taxable > 195 ? 0.20 : 0.15) * 10) / 10;
+  return { gross, shaho, incomeTax, residentTax, totalTax, net, takeHomePct, monthlyNet, furusatoLimit, idecoAnnualSave };
+}
+
+function buildHeadMeta({ title, desc, canonical, ogTitle, ogDesc, ogImage }) {
+  return [
+    `<title>${escHtml(title)}</title>`,
+    `  <meta name="description" content="${escHtml(desc)}">`,
+    `  <link rel="canonical" href="${escHtml(canonical)}">`,
+    `  <meta property="og:title" content="${escHtml(ogTitle || title)}">`,
+    `  <meta property="og:description" content="${escHtml(ogDesc || desc)}">`,
+    `  <meta property="og:type" content="website">`,
+    `  <meta property="og:url" content="${escHtml(canonical)}">`,
+    `  <meta property="og:image" content="${escHtml(ogImage)}">`,
+    `  <meta name="twitter:card" content="summary_large_image">`,
+    `  <meta name="twitter:title" content="${escHtml(ogTitle || title)}">`,
+    `  <meta name="twitter:description" content="${escHtml(ogDesc || desc)}">`,
+    `  <meta name="twitter:image" content="${escHtml(ogImage)}">`
+  ].join('\n');
+}
+
+function renderPage({
+  outPath,
+  initialView,
+  bodyAttrs = '',
+  headMeta,
+  extraHead = '',
+  heroByView = {},
+  seoByView = {}
+}) {
+  let html = template;
+  html = html.replace('{{HEAD_META}}', headMeta);
+  html = html.replace('{{EXTRA_HEAD}}', extraHead);
+  html = html.replace('{{BODY_ATTRS}}', bodyAttrs);
+  html = html.replaceAll('{{ASSET_VERSION}}', ASSET_VERSION);
+  html = html.replaceAll('{{HOME_H1_TAG}}', initialView === 'home' ? 'h1' : 'h2');
+
+  const views = ['home', 'world-life', 'tax', 'mortgage', 'income', 'fixed', 'retirement', 'education'];
+  for (const v of views) {
+    html = html.replace(`{{ACTIVE_${v}}}`, v === initialView ? ' active' : '');
+    html = html.replace(`{{HERO_${v}}}`, heroByView[v] ? `      ${heroByView[v]}` : '');
+    html = html.replace(`{{SEO_${v}}}`, seoByView[v] ? `      ${seoByView[v]}` : '');
+  }
+
+  const fullPath = path.join(ROOT, outPath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, html, 'utf8');
+}
+
+function buildTaxLinksHtml(currentGross = null) {
+  const chips = TAX_TIERS.map(g => {
+    const cls = g === currentGross ? 'seo-link-chip current' : 'seo-link-chip';
+    return `<a class="${cls}" href="/tax/${g}man/">年収${g.toLocaleString()}万円の手取り</a>`;
+  }).join('');
+  return `
+    <div class="rpg-card page-seo-card" style="margin-top:16px;">
+      <h3>📊 年収別・手取り早見＆詳細シミュレーション一覧</h3>
+      <p style="font-size:0.84rem; color:var(--text-secondary); margin:4px 0 8px;">気になる年収帯をタップすると、該当額面が初期セットされた状態で手取り・社会保険料・ふるさと納税上限をすぐ確認できます。</p>
+      <div class="seo-links-grid">${chips}</div>
+    </div>`;
+}
+
+function buildPrefLinksHtml(currentPrefName = null, filterArea = null) {
+  const list = filterArea
+    ? STATS.regions.filter(r => r.area === filterArea)
+    : STATS.regions;
+  const chips = list.map(r => {
+    const slug = PREF_SLUGS[r.name];
+    const cls = r.name === currentPrefName ? 'seo-link-chip current' : 'seo-link-chip';
+    return `<a class="${cls}" href="/japan-life/${slug}/">${r.icon} ${r.name}</a>`;
+  }).join('');
+  const heading = filterArea
+    ? `🗺️ ${filterArea}エリアの都道府県別・人生攻略`
+    : '🗺️ 47都道府県別・平均年収＆生活コスト攻略ページ一覧';
+  return `
+    <div class="rpg-card page-seo-card" style="margin-top:16px;">
+      <h3>${heading}</h3>
+      <p style="font-size:0.84rem; color:var(--text-secondary); margin:4px 0 8px;">各都道府県の政府統計（平均年収・物価指数・実質購買力・車必須度）と地元スタート専用ページへ移動できます。</p>
+      <div class="seo-links-grid">${chips}</div>
+    </div>`;
+}
+
+const sitemapEntries = [];
+function addSitemap(urlPath, priority) {
+  sitemapEntries.push({ loc: `${SITE_URL}${urlPath}`, priority });
+}
+
+// =========================================================================
+// 1. ルートページ (/)
+// =========================================================================
+renderPage({
+  outPath: 'index.html',
+  initialView: 'home',
+  bodyAttrs: '',
+  headMeta: buildHeadMeta({
+    title: '現実直視RPG｜手取り・住宅ローン・47都道府県人生ガチャを政府統計で攻略',
+    desc: 'その給料明細、HP削られてます。国税庁・総務省・厚労省の政府統計で、47都道府県人生ガチャ・手取り計算・住宅ローン金利・固定費・老後資金・教育費をRPGバトルで攻略しよう（登録不要・無料）。',
+    canonical: `${SITE_URL}/`,
+    ogTitle: '現実直視RPG｜その給料明細、HP削られてます。',
+    ogDesc: '日本政府統計×47都道府県人生ガチャ＆マネーバトルRPG。3秒で自分の人生偏差値と手取りの現実を直視せよ！',
+    ogImage: `${SITE_URL}/assets/ogp.jpg?v=2`
+  })
+});
+addSitemap('/', '1.0');
+
+// =========================================================================
+// 2. 既存7クエストページ
+// =========================================================================
+for (const slug of ['japan-life', 'tax', 'mortgage', 'income', 'fixed', 'retirement', 'education']) {
+  const p = basePages[slug];
+  let seoExtra = p.seoHtml;
+  if (slug === 'tax') seoExtra += buildTaxLinksHtml(null);
+  if (slug === 'japan-life') seoExtra += buildPrefLinksHtml(null, null);
+
+  const extraHead = p.faqJsonLd
+    ? `  <script type="application/ld+json">\n  ${p.faqJsonLd}\n  </script>`
+    : '';
+
+  renderPage({
+    outPath: `${slug}/index.html`,
+    initialView: p.viewId,
+    bodyAttrs: ` data-initial-view="${p.viewId}"`,
+    headMeta: buildHeadMeta({
+      title: p.title,
+      desc: p.desc,
+      canonical: `${SITE_URL}/${slug}/`,
+      ogTitle: p.ogTitle,
+      ogDesc: p.ogDesc,
+      ogImage: p.ogImage
+    }),
+    extraHead,
+    heroByView: { [p.viewId]: p.heroHtml },
+    seoByView: { [p.viewId]: seoExtra }
+  });
+  addSitemap(`/${slug}/`, '0.9');
+}
+
+// =========================================================================
+// 3. プログラムSEO：年収別・手取り専用ページ (16ページ)
+// =========================================================================
+for (const gross of TAX_TIERS) {
+  const t = calcTaxStatic(gross);
+  const diffAvg = gross - 478;
+  const diffAvgLabel = diffAvg >= 0 ? `全国平均(478万円)より +${diffAvg}万円` : `全国平均(478万円)より ${diffAvg}万円`;
+  const canonical = `${SITE_URL}/tax/${gross}man/`;
+  const title = `年収${gross.toLocaleString()}万円の手取りはいくら？月額${t.monthlyNet.toLocaleString()}円・税金社保の内訳【現実直視RPG】`;
+  const desc = `年収${gross.toLocaleString()}万円の手取りは約${t.net.toLocaleString()}万円（手取り率${t.takeHomePct}%・月約${t.monthlyNet.toLocaleString()}円）。社会保険料${t.shaho}万円・所得税＋住民税${t.incomeTax + t.residentTax}万円の内訳と、ふるさと納税上限目安（約${t.furusatoLimit}万円）を即診断。`;
+
+  const faqObj = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: `年収${gross.toLocaleString()}万円の手取りは年間・月間でいくらですか？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `独身・扶養なしの会社員モデルでは、社会保険料（約${t.shaho}万円）と所得税・住民税（約${t.incomeTax + t.residentTax}万円）が天引きされ、年間手取りは約${t.net.toLocaleString()}万円（手取り率約${t.takeHomePct}%）、月換算で約${t.monthlyNet.toLocaleString()}円が目安です。`
+        }
+      },
+      {
+        '@type': 'Question',
+        name: `年収${gross.toLocaleString()}万円のふるさと納税上限目安はいくらですか？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `独身・扶養なしの場合、ふるさと納税の控除上限目安は約${t.furusatoLimit}万円です。実質2,000円負担で返礼品を受け取りながら住民税等を控除できます。`
+        }
+      },
+      {
+        '@type': 'Question',
+        name: `年収${gross.toLocaleString()}万円でiDeCoを活用するとどれくらい節税できますか？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `掛金全額が所得控除になるため、会社員（月2.3万円＝年27.6万円）の場合、年間約${t.idecoAnnualSave}万円前後の所得税・住民税の軽減効果が見込めます。`
+        }
+      }
+    ]
+  };
+
+  const heroHtml = `<div class="rpg-card" style="margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.45);">
+        <span class="tag tag-gold" style="margin-bottom:8px;">年収別・手取り完全攻略（${diffAvgLabel}）</span>
+        <h1 class="pixel-title" style="margin:0 0 8px; font-size:1.35rem; color:var(--gold);">💸 年収${gross.toLocaleString()}万円の手取りシミュレーション</h1>
+        <p style="margin:0 0 12px; font-size:0.88rem; color:var(--text-secondary);">額面年収${gross.toLocaleString()}万円の会社員モデルを初期セット済み。スライダーや節税スキル（iDeCo・ふるさと納税）を切り替えて、リアルタイムに手取り防衛を体験できます。</p>
+        <div class="seo-stat-grid">
+          <div class="seo-stat-card"><div class="label">年間手取り目安</div><div class="val">約${t.net.toLocaleString()}万円 (${t.takeHomePct}%)</div></div>
+          <div class="seo-stat-card"><div class="label">月間手取り目安</div><div class="val">約${t.monthlyNet.toLocaleString()}円</div></div>
+          <div class="seo-stat-card"><div class="label">社保＋税金 合計</div><div class="val" style="color:var(--crimson);">-${t.totalTax.toLocaleString()}万円/年</div></div>
+          <div class="seo-stat-card"><div class="label">ふるさと納税 上限目安</div><div class="val" style="color:var(--emerald);">約${t.furusatoLimit}万円</div></div>
+        </div>
+      </div>`;
+
+  const seoHtml = `<div class="rpg-card page-seo-card">
+        <h2>❓ 年収${gross.toLocaleString()}万円の手取り・税金に関するよくある質問</h2>
+        ${faqObj.mainEntity.map(q => `<div class="faq-item"><h3>Q. ${escHtml(q.name)}</h3><p>${escHtml(q.acceptedAnswer.text)}</p></div>`).join('')}
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-top:12px;">出典：国税庁「民間給与実態統計調査」「所得税の税率」、全国健康保険協会（協会けんぽ）料率モデルに基づく概算。扶養人数や賞与割合により実額は異なります。</p>
+      </div>${buildTaxLinksHtml(gross)}`;
+
+  renderPage({
+    outPath: `tax/${gross}man/index.html`,
+    initialView: 'tax',
+    bodyAttrs: ` data-initial-view="tax" data-preset-gross="${gross}"`,
+    headMeta: buildHeadMeta({
+      title,
+      desc,
+      canonical,
+      ogTitle: `年収${gross.toLocaleString()}万円の手取りは約${t.net.toLocaleString()}万円（${t.takeHomePct}%）｜現実直視RPG`,
+      ogDesc: desc,
+      ogImage: `${SITE_URL}/assets/ogp-tax.jpg?v=2`
+    }),
+    extraHead: `  <script type="application/ld+json">\n  ${JSON.stringify(faqObj)}\n  </script>`,
+    heroByView: { tax: heroHtml },
+    seoByView: { tax: seoHtml }
+  });
+  addSitemap(`/tax/${gross}man/`, '0.8');
+}
+
+// =========================================================================
+// 4. プログラムSEO：47都道府県別・人生攻略ページ (47ページ)
+// =========================================================================
+const salarySorted = [...STATS.regions].sort((a, b) => b.avgSalary - a.avgSalary);
+const powerSorted = [...STATS.regions].sort((a, b) => b.realPower - a.realPower);
+
+for (const r of STATS.regions) {
+  const slug = PREF_SLUGS[r.name];
+  const salaryRank = salarySorted.findIndex(x => x.name === r.name) + 1;
+  const powerRank = powerSorted.findIndex(x => x.name === r.name) + 1;
+  const canonical = `${SITE_URL}/japan-life/${slug}/`;
+  const title = `${r.name}の平均年収(${r.avgSalary}万円)・物価・生活コスト攻略｜日本人生ガチャ【現実直視RPG】`;
+  const desc = `${r.name}の政府統計ベース平均年収は${r.avgSalary}万円（全国${salaryRank}位）、物価指数${r.costIndex}倍、実質購買力スコア${r.realPower}（全国${powerRank}位）。${r.name}スタートで人生サバイバルRPGを今すぐ無料プレイ！`;
+
+  const faqObj = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: `${r.name}の平均年収と物価水準は全国でどのくらいですか？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `厚労省・総務省の政府統計モデルによると、${r.name}の平均年収目安は${r.avgSalary}万円（全国${salaryRank}位）、物価指数は${r.costIndex}倍、年収÷物価の実質購買力スコアは${r.realPower}（全国${powerRank}位）です。`
+        }
+      },
+      {
+        '@type': 'Question',
+        name: `${r.name}での生活は車が必要ですか？`,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: r.carRequired
+            ? `${r.name}は自動車維持費が発生しやすいエリアです。車検・保険・ガソリン代などの固定費対策が資産形成の鍵になります。`
+            : `${r.name}は公共交通機関が発達しており、車なし生活も選びやすいエリアです。浮いた維持費を新NISA等の積立に回しやすい強みがあります。`
+        }
+      }
+    ]
+  };
+
+  const heroHtml = `<div class="rpg-card" style="margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.45);">
+        <span class="tag tag-gold" style="margin-bottom:8px;">47都道府県攻略・${r.area}エリア（${r.rarity}）</span>
+        <h1 class="pixel-title" style="margin:0 0 8px; font-size:1.35rem; color:var(--gold);">${r.icon} ${r.name}・人生サバイバル攻略＆平均年収データ</h1>
+        <p style="margin:0 0 12px; font-size:0.88rem; color:var(--text-secondary);">${escHtml(r.desc)} 下のボタンから${r.name}スタートで即プレイできます！</p>
+        <div class="seo-stat-grid">
+          <div class="seo-stat-card"><div class="label">平均年収目安</div><div class="val">${r.avgSalary}万円 (全国${salaryRank}位)</div></div>
+          <div class="seo-stat-card"><div class="label">物価指数</div><div class="val">${r.costIndex}倍</div></div>
+          <div class="seo-stat-card"><div class="label">実質購買力スコア</div><div class="val" style="color:var(--emerald);">${r.realPower} (全国${powerRank}位)</div></div>
+          <div class="seo-stat-card"><div class="label">大学進学率 / 平均寿命</div><div class="val" style="color:var(--cyan);">${r.collegeRate}% / ${r.lifeExpectancy}歳</div></div>
+        </div>
+      </div>`;
+
+  const seoHtml = `<div class="rpg-card page-seo-card">
+        <h2>❓ ${r.name}の年収・生活コストに関するよくある質問</h2>
+        ${faqObj.mainEntity.map(q => `<div class="faq-item"><h3>Q. ${escHtml(q.name)}</h3><p>${escHtml(q.acceptedAnswer.text)}</p></div>`).join('')}
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-top:12px;">出典：厚生労働省「賃金構造基本統計調査」、総務省「小売物価統計調査」「家計調査」、文部科学省「学校基本調査」等をもとにモデル化。</p>
+      </div>${buildPrefLinksHtml(r.name, r.area)}${buildPrefLinksHtml(r.name, null)}`;
+
+  renderPage({
+    outPath: `japan-life/${slug}/index.html`,
+    initialView: 'world-life',
+    bodyAttrs: ` data-initial-view="world-life" data-preset-pref="${r.name}"`,
+    headMeta: buildHeadMeta({
+      title,
+      desc,
+      canonical,
+      ogTitle: `${r.icon} ${r.name}で人生サバイバル！平均年収${r.avgSalary}万・実質力全国${powerRank}位｜現実直視RPG`,
+      ogDesc: desc,
+      ogImage: `${SITE_URL}/assets/ogp-japan-life.jpg?v=2`
+    }),
+    extraHead: `  <script type="application/ld+json">\n  ${JSON.stringify(faqObj)}\n  </script>`,
+    heroByView: { 'world-life': heroHtml },
+    seoByView: { 'world-life': seoHtml }
+  });
+  addSitemap(`/japan-life/${slug}/`, '0.8');
+}
+
+// =========================================================================
+// 5. sitemap.xml 自動生成
+// =========================================================================
+const sitemapXml = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...sitemapEntries.map(e => `  <url><loc>${e.loc}</loc><lastmod>${LASTMOD}</lastmod><priority>${e.priority}</priority></url>`),
+  '</urlset>',
+  ''
+].join('\n');
+
+fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemapXml, 'utf8');
+console.log(`✅ Build complete! Generated ${sitemapEntries.length} pages + sitemap.xml (asset v=${ASSET_VERSION}).`);

@@ -12,19 +12,30 @@
   <meta property="og:url" content="https://okanerpg.com/">
   <meta property="og:image" content="https://okanerpg.com/assets/ogp.jpg?v=2">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="現実直視RPG｜日本47都道府県・人生ガチャ＆手取り診断">
-  <meta name="twitter:description" content="国税庁・総務省のガチデータであなたの家計を強制ステータス化！">
+  <meta name="twitter:title" content="現実直視RPG｜その給料明細、HP削られてます。">
+  <meta name="twitter:description" content="日本政府統計×47都道府県人生ガチャ＆マネーバトルRPG。3秒で自分の人生偏差値と手取りの現実を直視せよ！">
   <meta name="twitter:image" content="https://okanerpg.com/assets/ogp.jpg?v=2">
+  <meta property="og:site_name" content="現実直視RPG">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=4">
+  <link rel="stylesheet" href="/assets/style.css?v=5">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "現実直視RPG",
+    "alternateName": ["お金RPG", "okanerpg"],
+    "url": "https://okanerpg.com/"
+  }
+  </script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "現実直視RPG",
+    "alternateName": ["お金RPG", "okanerpg"],
     "url": "https://okanerpg.com/",
     "applicationCategory": "FinanceApplication",
     "operatingSystem": "All",
@@ -33,6 +44,7 @@
   }
   </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5606649479155485" crossorigin="anonymous"></script>
+
 </head>
 <body>
   <div class="notice-bar">
@@ -58,6 +70,7 @@
         <a href="/fixed/" class="nav-btn" data-view="fixed" onclick="RealityApp.navigate('fixed'); return false;">👾 固定費</a>
         <a href="/retirement/" class="nav-btn" data-view="retirement" onclick="RealityApp.navigate('retirement'); return false;">🕳️ 老後</a>
         <a href="/education/" class="nav-btn" data-view="education" onclick="RealityApp.navigate('education'); return false;">🐉 教育費</a>
+        <a href="/#report" class="nav-btn" data-view="report" onclick="RealityApp.navigate('report'); return false;">📊 総合レポート</a>
         <a href="/#shop" class="nav-btn" data-view="shop" onclick="RealityApp.navigate('shop'); return false;">🏪 武器屋</a>
         <a href="/#codex" class="nav-btn" data-view="codex" onclick="RealityApp.navigate('codex'); return false;">📖 図鑑</a>
       </nav>
@@ -79,6 +92,7 @@
   <main class="container">
     <!-- ==================== HOME VIEW ==================== -->
     <section id="view-home" class="view-section active">
+
       <!-- First-View Hero + 3-Sec Instant Gacha (Top Priority for Mobile & PC FV) -->
       <div class="rpg-window" style="margin-bottom: 20px; padding: 22px;">
         <span class="tag tag-gold" style="margin-bottom: 10px;">日本政府統計 × 令和サバイバルRPG</span>
@@ -90,7 +104,7 @@
         <div class="rpg-card" style="border-color: rgba(245, 197, 66, 0.5); background: rgba(6, 9, 19, 0.65); padding: 16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <span class="tag tag-gold">⚡ 3秒・日本人生ガチャ（47都道府県×世帯×職業）</span>
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.rollQuickGacha()">🎲 もう1回引く</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.rollQuickGacha(true)">🎲 もう1回引く</button>
           </div>
           <div id="quick-gacha-result"></div>
         </div>
@@ -107,6 +121,37 @@
         </div>
         <div class="bar-track" style="height:8px;">
           <div id="adv-xp-bar" class="bar-fill xp" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      
+      <!-- Adventurer Profile Cross-Quest Sync Bar (v4.5) -->
+      <div class="profile-sync-bar">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <div style="font-size:0.86rem; font-weight:700; color:var(--cyan);">🪪 冒険者プロフィール（全クエスト自動連携）</div>
+            <div id="profile-summary-text" style="font-size:0.78rem; color:var(--text-secondary); margin-top:2px;">未設定（1回入力すると手取り・住宅ローン・生涯年収・老後・教育費に自動反映！）</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.toggleProfileEditor()">⚙️ プロフィール設定</button>
+            <button class="btn btn-primary btn-sm" onclick="RealityApp.navigate('report')">📊 総合・家計戦闘力レポート</button>
+          </div>
+        </div>
+        <div id="profile-saved-toast" style="display:none; margin-top:8px; font-size:0.8rem; color:var(--emerald); font-weight:700;">
+          ✅ プロフィールを保存し、全6シミュレーターへ自動反映しました！
+        </div>
+        <div id="profile-editor-panel" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid rgba(148,163,184,0.2);">
+          <div class="profile-form-grid">
+            <label>年齢（歳）<input id="p-age" type="number" min="20" max="64" value="35"></label>
+            <label>額面年収（万円）<input id="p-gross" type="number" min="200" max="2000" step="25" value="500"></label>
+            <label>居住都道府県<select id="p-pref"></select></label>
+            <label>現在金融資産（万円）<input id="p-asset" type="number" min="0" max="3000" step="50" value="300"></label>
+            <label>子どもの人数（人）<input id="p-kids" type="number" min="0" max="4" value="1"></label>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+            <button class="btn btn-primary btn-sm" onclick="RealityApp.saveProfileFromForm(true)">💾 保存して総合レポートを見る</button>
+            <button class="btn btn-secondary btn-sm" onclick="RealityApp.saveProfileFromForm(false)">💾 保存して全クエストに反映</button>
+          </div>
         </div>
       </div>
 
@@ -243,11 +288,15 @@
 
     <!-- ==================== WORLD LIFE RPG VIEW ==================== -->
     <section id="view-world-life" class="view-section">
+
       <div id="world-life-root"></div>
+    
+
     </section>
 
     <!-- ==================== TAX SLIME VIEW ==================== -->
     <section id="view-tax" class="view-section">
+
       <h2 class="section-heading">💸 給与明細ダンジョン（vs 天引きスライム）</h2>
       <div class="sim-layout">
         <div class="rpg-card">
@@ -301,10 +350,13 @@
           </div>
         </div>
       </div>
+    
+
     </section>
 
     <!-- ==================== MORTGAGE QUEST VIEW ==================== -->
     <section id="view-mortgage" class="view-section">
+
       <h2 class="section-heading">🏠 変動金利の魔王城（vs 金利魔王）</h2>
       <div class="sim-layout">
         <div class="rpg-card">
@@ -369,10 +421,13 @@
           </div>
         </div>
       </div>
+    
+
     </section>
 
     <!-- ==================== LIFETIME INCOME VIEW ==================== -->
     <section id="view-income" class="view-section">
+
       <h2 class="section-heading">📈 生涯年収＆インフレクエスト（vs インフレ魔王）</h2>
       <div class="sim-layout">
         <div class="rpg-card">
@@ -437,10 +492,13 @@
           </div>
         </div>
       </div>
+    
+
     </section>
 
     <!-- ==================== FIXED COST VIEW ==================== -->
     <section id="view-fixed" class="view-section">
+
       <h2 class="section-heading">👾 固定費パラサイト討伐クエスト</h2>
       <div class="sim-layout">
         <div class="rpg-card">
@@ -507,10 +565,13 @@
           </div>
         </div>
       </div>
+    
+
     </section>
 
     <!-- ==================== RETIREMENT VIEW ==================== -->
     <section id="view-retirement" class="view-section">
+
       <h2 class="section-heading">🕳️ 老後2000万の虚無（95歳サバイバル）</h2>
       <div class="sim-layout">
         <div class="rpg-card">
@@ -570,10 +631,13 @@
           </div>
         </div>
       </div>
+    
+
     </section>
 
     <!-- ==================== EDUCATION QUEST VIEW ==================== -->
     <section id="view-education" class="view-section">
+
       <h2 class="section-heading">🐉 教育費ドラゴン診断</h2>
       <div class="sim-layout">
         <div class="rpg-card">
@@ -647,6 +711,8 @@
           </div>
         </div>
       </div>
+    
+
     </section>
 
     <!-- ==================== WEAPON SHOP VIEW (MONETIZATION) ==================== -->
@@ -739,6 +805,13 @@
       </div>
     </section>
 
+    
+    <!-- ==================== TOTAL REPORT VIEW (v4.5) ==================== -->
+    <section id="view-report" class="view-section">
+      <h2 class="section-heading">📊 総合・家計戦闘力レポート（全クエスト統合診断）</h2>
+      <div id="report-root"></div>
+    </section>
+
     <!-- ==================== ABOUT & CONTACT VIEW ==================== -->
     <section id="view-about" class="view-section">
       <h2 class="section-heading">ℹ️ 運営者情報・お問い合わせ</h2>
@@ -802,6 +875,7 @@
         <a href="/fixed/" onclick="RealityApp.navigate('fixed'); return false;">固定費討伐</a>
         <a href="/retirement/" onclick="RealityApp.navigate('retirement'); return false;">老後資金</a>
         <a href="/education/" onclick="RealityApp.navigate('education'); return false;">教育費</a>
+        <a href="/#report" onclick="RealityApp.navigate('report'); return false;">総合戦闘力レポート</a>
         <a href="/#shop" onclick="RealityApp.navigate('shop'); return false;">現実の武器屋</a>
         <a href="/#codex" onclick="RealityApp.navigate('codex'); return false;">公的統計データ図鑑</a>
         <a href="/#privacy" onclick="RealityApp.navigate('privacy'); return false;">プライバシーポリシー・広告について</a>
@@ -814,9 +888,9 @@
     </div>
   </footer>
 
-  <script src="/assets/ads-config.js?v=4" defer></script>
-  <script src="/assets/stats-data.js?v=4" defer></script>
-  <script src="/assets/world-life.js?v=4" defer></script>
-  <script src="/assets/app.js?v=4" defer></script>
+  <script src="/assets/ads-config.js?v=5" defer></script>
+  <script src="/assets/stats-data.js?v=5" defer></script>
+  <script src="/assets/world-life.js?v=5" defer></script>
+  <script src="/assets/app.js?v=5" defer></script>
 </body>
 </html>

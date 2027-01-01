@@ -23,7 +23,12 @@ window.WorldLifeGame = (() => {
   };
 
   let state = null;
+  let defaultPref = '';
   let vsTarget = parseVsParam();
+
+  function setDefaultPref(prefName) {
+    defaultPref = prefName || '';
+  }
 
   function parseVsParam() {
     try {
@@ -58,6 +63,14 @@ window.WorldLifeGame = (() => {
     if (parseFloat(res.hensachi) > rec.bestHs) rec.bestHs = parseFloat(res.hensachi);
     if (!rec.unlockedTitles.includes(res.rareTitle)) rec.unlockedTitles.push(res.rareTitle);
     try { localStorage.setItem(RECORD_KEY, JSON.stringify(rec)); } catch (_) {}
+    if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
+      window.RealityApp.trackEvent('life_game_complete', {
+        pref: state && state.region ? state.region.name : '',
+        rank: res.rank,
+        hensachi: Number(res.hensachi),
+        asset: state ? state.money : 0
+      });
+    }
   }
 
   function weightedPick(list) {
@@ -96,6 +109,9 @@ window.WorldLifeGame = (() => {
     const family = weightedPick(window.REALITY_STATS.familyTiers);
     const jobs = window.REALITY_STATS.jobs;
     const job = jobs[Math.floor(Math.random() * jobs.length)];
+    if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
+      window.RealityApp.trackEvent('life_game_start', { pref: region.name, preset: Boolean(prefName) });
+    }
     initGame(region, family, job);
   }
 
@@ -700,8 +716,11 @@ window.WorldLifeGame = (() => {
 
     if (!state) {
       const optionsHtml = window.REALITY_STATS.regions
-        .map(r => `<option value="${r.name}">${r.icon} ${r.name}（平均${r.avgSalary}万 / 実質力${r.realPower}）</option>`)
+        .map(r => `<option value="${r.name}" ${r.name === defaultPref ? 'selected' : ''}>${r.icon} ${r.name}（平均${r.avgSalary}万 / 実質力${r.realPower}）</option>`)
         .join('');
+      const presetBtnHtml = defaultPref
+        ? `<button class="btn btn-primary" onclick="WorldLifeGame.start('${defaultPref}')">▶ ${defaultPref}で今すぐ人生スタート！</button>`
+        : '';
 
       root.innerHTML = `
         ${vsBanner}
@@ -725,8 +744,9 @@ window.WorldLifeGame = (() => {
             </div>
           ` : ''}
 
-          <div class="hero-actions" style="justify-content:center; margin-bottom:18px;">
-            <button class="btn btn-primary" onclick="WorldLifeGame.start(null)">🎲 ランダム47都道府県ガチャで生まれる</button>
+          <div class="hero-actions" style="justify-content:center; margin-bottom:18px; gap:10px;">
+            ${presetBtnHtml}
+            <button class="btn ${defaultPref ? 'btn-cyan' : 'btn-primary'}" onclick="WorldLifeGame.start(null)">🎲 ランダム47都道府県ガチャで生まれる</button>
           </div>
           <div style="max-width:440px; margin:0 auto; display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
             <select id="wl-pref-select" style="flex:1; min-width:220px;" aria-label="出身都道府県を選ぶ">
@@ -890,6 +910,9 @@ window.WorldLifeGame = (() => {
   function downloadCard() {
     if (!state) return;
     const res = calcResult(state);
+    if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
+      window.RealityApp.trackEvent('download_result_card', { quest: 'world-life', pref: state.region.name, rank: res.rank });
+    }
     window.RealityApp.generateResultCard({
       questName: '日本47都道府県×世帯×職業 人生RPG',
       title: `RANK ${res.rank}（偏差値${res.hensachi}）｜${res.rareTitle}`,
@@ -908,6 +931,9 @@ window.WorldLifeGame = (() => {
   function shareX() {
     if (!state) return;
     const res = calcResult(state);
+    if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
+      window.RealityApp.trackEvent('share_x', { quest: 'world-life', pref: state.region.name, rank: res.rank, hensachi: Number(res.hensachi) });
+    }
     const comment = res.rank === 'SSS'
       ? '出現率数%の神レア【RANK SSS】叩き出した！！誰かこの記録超えてみろ👇'
       : state.dead
@@ -920,5 +946,5 @@ window.WorldLifeGame = (() => {
     window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(vsUrl)}`, '_blank', 'noopener,noreferrer');
   }
 
-  return { start, startWithPreset, choose, useTrump, render, downloadCard, shareX };
+  return { start, startWithPreset, setDefaultPref, choose, useTrump, render, downloadCard, shareX };
 })();
