@@ -211,10 +211,13 @@ window.RealityApp = (() => {
     const offers = window.REALITY_STATS.affiliateOffers;
     let mainOffer = offers[offerKey];
     // 審査中で公式サイト直リンクの案件は、稼働中のエポスカードを代替表示（承認後は自動で本来の案件に戻る）
-    if (mainOffer && !/px\.a8\.net|ck\.jp\.ap\.valuecommerce\.com/.test(mainOffer.url)) {
+    const vcApproved = !!(window.REALITY_ADS_CONFIG && window.REALITY_ADS_CONFIG.vcApproved);
+    const isLive = (o) => o && (/px\.a8\.net/.test(o.url) || (vcApproved && /ck\.jp\.ap\.valuecommerce\.com/.test(o.url)));
+    if (mainOffer && !isLive(mainOffer)) {
       mainOffer = offers.credit_card || mainOffer;
     }
-    const fpOffer = offers.fp_consult;
+    const vcOk = !!(window.REALITY_ADS_CONFIG && window.REALITY_ADS_CONFIG.vcApproved);
+    const fpOffer = vcOk ? offers.fp_consult : (offers.cheap_sim || offers.fp_consult);
     const pixelHtml = (o) => (o && o.impPixel)
       ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${o.impPixel}" alt="" loading="lazy">`
       : '';
@@ -741,7 +744,7 @@ window.RealityApp = (() => {
         return `
           <article class="rpg-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px; position:relative;">
             <div>
-              <span class="tag tag-gold" style="margin-bottom:8px;">${o.category}${/px\.a8\.net|ck\.jp\.ap\.valuecommerce\.com/.test(o.url) ? '' : ' 🔒近日解放'}</span>
+              <span class="tag tag-gold" style="margin-bottom:8px;">${o.category}${/px\.a8\.net/.test(o.url) ? '' : (/ck\.jp\.ap\.valuecommerce\.com/.test(o.url) ? ' ⏳審査中' : ' 🔒近日解放')}</span>
               <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.08rem;">${o.equipName}</h3>
               <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${o.desc}</p>
             </div>
