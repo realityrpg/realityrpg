@@ -209,7 +209,11 @@ window.RealityApp = (() => {
       return;
     }
     const offers = window.REALITY_STATS.affiliateOffers;
-    const mainOffer = offers[offerKey];
+    let mainOffer = offers[offerKey];
+    // 審査中で公式サイト直リンクの案件は、稼働中のエポスカードを代替表示（承認後は自動で本来の案件に戻る）
+    if (mainOffer && !/px\.a8\.net|ck\.jp\.ap\.valuecommerce\.com/.test(mainOffer.url)) {
+      mainOffer = offers.credit_card || mainOffer;
+    }
     const fpOffer = offers.fp_consult;
     const pixelHtml = (o) => (o && o.impPixel)
       ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${o.impPixel}" alt="" loading="lazy">`
@@ -719,15 +723,17 @@ window.RealityApp = (() => {
   // =========================
   function buildAmazonUrl(item, tag) {
     if (item.customUrl) return item.customUrl;
-    // Amazon代替：Yahoo!ショッピング（バリューコマース MyLink、税込2〜4%）
-    const dest = `https://shopping.yahoo.co.jp/search?p=${encodeURIComponent(item.query || item.title)}`;
-    return `https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=3796464&pid=892796317&vc_url=${encodeURIComponent(dest)}`;
+    // 物販：楽天市場（A8楽天アフィリエイト、稼働中。VC Yahoo!はサイト審査通過後に切替検討）
+    const dest = `https://search.rakuten.co.jp/search/mall/${encodeURIComponent(item.query || item.title)}/`;
+    return `https://px.a8.net/svt/ejp?a8mat=3H7QA7+CL2WWQ+2HOM+BW8O1&a8ejpredirect=${encodeURIComponent(dest)}`;
   }
 
   function renderShop() {
     const grid = document.getElementById('shop-grid');
     if (grid) {
-      const offers = Object.values(window.REALITY_STATS.affiliateOffers);
+      const order = ['cheap_sim','credit_card','doda_challenge','fp_consult','career_change','mortgage_refinance','nisa_account','furusato'];
+      const offers = Object.values(window.REALITY_STATS.affiliateOffers)
+        .sort((a,b) => order.indexOf(a.id) - order.indexOf(b.id));
       grid.innerHTML = offers.map(o => {
         const imp = o.impPixel
           ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${o.impPixel}" alt="" loading="lazy">`
@@ -735,7 +741,7 @@ window.RealityApp = (() => {
         return `
           <article class="rpg-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px; position:relative;">
             <div>
-              <span class="tag tag-gold" style="margin-bottom:8px;">${o.category}</span>
+              <span class="tag tag-gold" style="margin-bottom:8px;">${o.category}${/px\.a8\.net|ck\.jp\.ap\.valuecommerce\.com/.test(o.url) ? '' : ' 🔒近日解放'}</span>
               <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.08rem;">${o.equipName}</h3>
               <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${o.desc}</p>
             </div>
@@ -762,7 +768,7 @@ window.RealityApp = (() => {
               ${book.author ? `<div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">著：${book.author}</div>` : ''}
               <p style="margin:0; font-size:0.85rem; color:var(--text-secondary);">${book.desc}</p>
             </div>
-            <a class="btn btn-amazon btn-sm" href="${url}" target="_blank" rel="noopener noreferrer sponsored">🛒 Yahoo!ショッピングで見る（PR）</a>
+            <a class="btn btn-amazon btn-sm" href="${url}" target="_blank" rel="noopener noreferrer sponsored">🛒 楽天市場で見る（PR）</a>
           </article>
         `;
       }).join('');
@@ -779,7 +785,7 @@ window.RealityApp = (() => {
               <h4 class="pixel-title" style="margin:0 0 8px; font-size:1.02rem;">${item.title}</h4>
               <p style="margin:0; font-size:0.85rem; color:var(--text-secondary);">${item.desc}</p>
             </div>
-            <a class="btn btn-amazon btn-sm" href="${url}" target="_blank" rel="noopener noreferrer sponsored">🛒 Yahoo!ショッピングで探す（PR）</a>
+            <a class="btn btn-amazon btn-sm" href="${url}" target="_blank" rel="noopener noreferrer sponsored">🛒 楽天市場で探す（PR）</a>
           </article>
         `;
       }).join('');
