@@ -1237,7 +1237,7 @@ window.RealityApp = (() => {
   function renderShop() {
     const grid = document.getElementById('shop-grid');
     if (grid) {
-      const order = ['cheap_sim', 'credit_card', 'doda_challenge', 'fp_consult', 'career_change', 'mortgage_refinance', 'nisa_account', 'furusato'];
+      const order = ['cheap_sim', 'furusato', 'credit_card', 'doda_challenge', 'fp_consult', 'career_change', 'mortgage_refinance', 'nisa_account'];
       const offers = Object.values(window.REALITY_STATS.affiliateOffers)
         .sort((a, b) => {
           const ia = order.indexOf(a.id);

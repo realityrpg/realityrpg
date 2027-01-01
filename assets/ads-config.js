@@ -42,8 +42,8 @@ window.REALITY_ADS_CONFIG = {
       impPixel: 'https://www10.a8.net/0.gif?a8mat=4GT7ZQ+7JHPEI+5XO8+5ZMCI'
     },
     furusato: {
-      // 推奨案件例：ふるなび、さとふる、ふるさとチョイス など
-      url: '',
+      // A8.net 楽天アフィリエイト（稼働中）経由で楽天ふるさと納税へ送客
+      url: 'https://px.a8.net/svt/ejp?a8mat=3H7QA7+CL2WWQ+2HOM+BW8O1&a8ejpredirect=https%3A%2F%2Fevent.rakuten.co.jp%2Ffurusato%2F',
       impPixel: ''
     },
     credit_card: {
