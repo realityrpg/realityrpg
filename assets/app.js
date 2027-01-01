@@ -9,6 +9,7 @@ window.RealityApp = (() => {
   const VIEW_URL_MAP = {
     home: '/',
     'world-life': '/japan-life/',
+    ranking: '/japan-life/ranking/',
     tax: '/tax/',
     furusato: '/furusato/',
     mortgage: '/mortgage/',
@@ -26,6 +27,7 @@ window.RealityApp = (() => {
   const VIEW_TITLE_MAP = {
     home: '現実直視RPG｜手取り・住宅ローン・47都道府県人生ガチャを政府統計で攻略',
     'world-life': '【無料】日本47都道府県×世帯年収 人生ガチャRPG｜現実直視RPG',
+    ranking: '【政府統計】47都道府県 実質購買力・コスパランキング｜年収×物価比較【現実直視RPG】',
     tax: '【無料】年収別 手取り計算シミュレーション｜税金・社保を一発診断【現実直視RPG】',
     furusato: '【無料】ふるさと納税 控除上限額シミュレーション｜いくらまで得か一発計算【現実直視RPG】',
     mortgage: '【無料】住宅ローン金利上昇シミュレーション｜+1.0%・+1.5%耐久チェック【現実直視RPG】',
@@ -220,6 +222,7 @@ window.RealityApp = (() => {
     const hash = location.hash.replace('#', '');
     if (hash && document.getElementById(`view-${hash}`)) return hash;
     const path = location.pathname.replace(/\/+$/, '') || '/';
+    if (path.startsWith('/japan-life/ranking')) return 'ranking';
     if (path.startsWith('/japan-life')) return 'world-life';
     if (path.startsWith('/tax')) return 'tax';
     if (path.startsWith('/furusato')) return 'furusato';
@@ -271,6 +274,7 @@ window.RealityApp = (() => {
     if (hud) hud.classList.toggle('visible', simViews.includes(viewId));
 
     if (viewId === 'world-life' && window.WorldLifeGame) window.WorldLifeGame.render();
+    else if (viewId === 'ranking') renderRanking();
     else if (viewId === 'tax') calcTax();
     else if (viewId === 'furusato') calcFurusato();
     else if (viewId === 'mortgage') calcMortgage();
@@ -1919,6 +1923,143 @@ window.RealityApp = (() => {
     });
   }
 
+  // =========================
+  // 🏆 47都道府県・実質購買力コスパランキング（バズ＆SEO特化）
+  // =========================
+  let rankingSort = 'realPower';
+  let rankingArea = 'ALL';
+
+  function renderRanking(sortKey = rankingSort, areaFilter = rankingArea) {
+    rankingSort = sortKey || 'realPower';
+    rankingArea = areaFilter || 'ALL';
+    const root = document.getElementById('ranking-root');
+    if (!root || !window.REALITY_STATS) return;
+
+    const all = [...window.REALITY_STATS.regions];
+    const powerSorted = [...all].sort((a, b) => b.realPower - a.realPower);
+    const salarySorted = [...all].sort((a, b) => b.avgSalary - a.avgSalary);
+    const top1 = powerSorted[0];
+    const tokyo = all.find(r => r.name === '東京都') || salarySorted[0];
+    const tokyoPowerRank = powerSorted.findIndex(r => r.name === '東京都') + 1;
+
+    const comparator = {
+      realPower: (a, b) => b.realPower - a.realPower,
+      avgSalary: (a, b) => b.avgSalary - a.avgSalary,
+      costLow: (a, b) => a.costIndex - b.costIndex,
+      collegeRate: (a, b) => b.collegeRate - a.collegeRate
+    }[rankingSort] || ((a, b) => b.realPower - a.realPower);
+
+    const filtered = all
+      .filter(r => rankingArea === 'ALL' || r.area === rankingArea)
+      .sort(comparator);
+
+    const areas = ['ALL', '北海道', '東北', '関東', '中部', '近畿', '中国', '四国', '九州', '沖縄'];
+    const sortButtons = [
+      { key: 'realPower', label: '🔥 実質購買力順（コスパ最強）' },
+      { key: 'avgSalary', label: '💰 平均年収順' },
+      { key: 'costLow', label: '🏠 物価安い順' },
+      { key: 'collegeRate', label: '🎓 大学進学率順' }
+    ].map(s => `<button type="button" class="preset-chip ${rankingSort === s.key ? 'active' : ''}" onclick="RealityApp.renderRanking('${s.key}', '${rankingArea}')">${s.label}</button>`).join('');
+
+    const areaButtons = areas.map(a => `<button type="button" class="preset-chip ${rankingArea === a ? 'active' : ''}" onclick="RealityApp.renderRanking('${rankingSort}', '${a}')">${a === 'ALL' ? '全国(47)' : a}</button>`).join('');
+
+    const rowsHtml = filtered.map((r, idx) => {
+      const rank = idx + 1;
+      const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}位`;
+      return `
+        <tr>
+          <td style="font-family:var(--font-mono); font-weight:700; white-space:nowrap;">${medal}</td>
+          <td style="white-space:nowrap;"><strong>${r.icon} ${escHtml(r.name)}</strong> <span style="font-size:0.72rem; color:var(--text-muted);">(${r.area})</span></td>
+          <td style="font-family:var(--font-mono); font-weight:700; color:var(--gold);">${r.realPower}</td>
+          <td style="font-family:var(--font-mono);">${r.avgSalary}万</td>
+          <td style="font-family:var(--font-mono); color:${r.costIndex >= 1.1 ? 'var(--crimson)' : r.costIndex <= 0.86 ? 'var(--emerald)' : 'var(--text-secondary)'};">${r.costIndex.toFixed(2)}倍</td>
+          <td style="font-size:0.78rem;">${r.carRequired ? '🚗 車必須' : '🚆 車なしOK'}</td>
+          <td><button type="button" class="btn btn-cyan btn-sm" style="padding:4px 9px; font-size:0.74rem; white-space:nowrap;" onclick="RealityApp.playPrefFromRanking('${r.name}')">▶ プレイ</button></td>
+        </tr>
+      `;
+    }).join('');
+
+    root.innerHTML = `
+      <div class="rpg-window" style="margin-bottom:18px;">
+        <div class="dialogue-box" style="margin-bottom:14px; border-color:var(--gold);">
+          🔥 <strong>政府統計の衝撃：</strong>平均年収全国1位の <strong>🗼東京都（${tokyo.avgSalary}万円）</strong> は物価指数 <strong>${tokyo.costIndex}倍</strong> のため、年収÷物価の「実質購買力」ではなんと <strong>全国${tokyoPowerRank}位（${tokyo.realPower}）</strong>！一方、実質購買力1位は <strong>${top1.icon}${top1.name}（${top1.realPower}）</strong>！
+        </div>
+
+        <div class="share-bar" style="margin-bottom:16px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="RealityApp.shareRanking()">𝕏 でこの衝撃データをポスト</button>
+          <button type="button" class="btn btn-cyan btn-sm" onclick="RealityApp.downloadRankingCard()">📸 TOP3 vs WORST3 画像を保存/シェア</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="WorldLifeGame.startDaily(null, true)">📅 今日のデイリーお題に挑む</button>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:4px;">並び替え：</div>
+          <div class="preset-chips">${sortButtons}</div>
+        </div>
+        <div style="margin-bottom:14px;">
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:4px;">エリア絞り込み：</div>
+          <div class="preset-chips">${areaButtons}</div>
+        </div>
+
+        <div class="ranking-table-wrap">
+          <table class="ranking-table">
+            <thead>
+              <tr>
+                <th>順位</th>
+                <th>都道府県</th>
+                <th>実質購買力</th>
+                <th>平均年収</th>
+                <th>物価指数</th>
+                <th>車</th>
+                <th>人生RPG</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function playPrefFromRanking(prefName) {
+    if (window.WorldLifeGame) {
+      window.WorldLifeGame.start(prefName);
+      navigate('world-life');
+    }
+  }
+
+  function shareRanking() {
+    trackEvent('share_x', { quest: 'ranking', sort: rankingSort });
+    const all = [...window.REALITY_STATS.regions];
+    const powerSorted = [...all].sort((a, b) => b.realPower - a.realPower);
+    const top3 = powerSorted.slice(0, 3).map((r, i) => `${i + 1}位 ${r.icon}${r.name}(${r.realPower})`).join(' / ');
+    const tokyoRank = powerSorted.findIndex(r => r.name === '東京都') + 1;
+    const text = `【衝撃の政府統計ランキング】\n平均年収1位の東京(615万)が、物価考慮の「実質購買力」だと全国${tokyoRank}位だったんだが…🗼💸\n\n🏆 コスパ最強TOP3\n${top3}\n\nあなたの出身県は何位？👇\n#現実直視RPG #47都道府県ランキング`;
+    window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent('https://okanerpg.com/japan-life/ranking/')}`, '_blank', 'noopener,noreferrer');
+  }
+
+  function downloadRankingCard() {
+    trackEvent('download_result_card', { quest: 'ranking' });
+    const powerSorted = [...window.REALITY_STATS.regions].sort((a, b) => b.realPower - a.realPower);
+    const top1 = powerSorted[0];
+    const top2 = powerSorted[1];
+    const top3 = powerSorted[2];
+    const worst1 = powerSorted[powerSorted.length - 1];
+    generateResultCard({
+      questName: '47都道府県 実質購買力(年収÷物価)ランキング',
+      title: `1位 ${top1.icon}${top1.name} vs 最下位 ${worst1.icon}${worst1.name}！`,
+      hp: 88,
+      rankOverride: 'SS',
+      icon: '🏆',
+      shareUrl: 'https://okanerpg.com/japan-life/ranking/',
+      metrics: [
+        { label: '🥇 実質購買力 1位', value: `${top1.name}（${top1.realPower} / 年収${top1.avgSalary}万）` },
+        { label: '🥈 実質購買力 2位', value: `${top2.name}（${top2.realPower} / 年収${top2.avgSalary}万）` },
+        { label: '🥉 実質購買力 3位', value: `${top3.name}（${top3.realPower} / 年収${top3.avgSalary}万）` },
+        { label: '💀 実質購買力 47位', value: `${worst1.name}（${worst1.realPower} / 物価${worst1.costIndex}倍）` }
+      ]
+    });
+  }
+
   function init() {
     applyAdsConfig();
     initAnalytics();
@@ -1987,6 +2128,10 @@ window.RealityApp = (() => {
     getMetrics,
     toggleProfileEditor,
     saveProfileFromForm,
-    renderTotalReport
+    renderTotalReport,
+    renderRanking,
+    playPrefFromRanking,
+    shareRanking,
+    downloadRankingCard
   };
 })();

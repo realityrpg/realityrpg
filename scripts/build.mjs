@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SITE_URL = 'https://okanerpg.com';
-const ASSET_VERSION = '7';
+const ASSET_VERSION = '8';
 const LASTMOD = new Date().toISOString().slice(0, 10);
 
 const template = fs.readFileSync(path.join(ROOT, 'src/template.html'), 'utf8');
@@ -127,7 +127,7 @@ function renderPage({
   html = html.replaceAll('{{ASSET_VERSION}}', ASSET_VERSION);
   html = html.replaceAll('{{HOME_H1_TAG}}', initialView === 'home' ? 'h1' : 'h2');
 
-  const views = ['home', 'world-life', 'tax', 'furusato', 'mortgage', 'income', 'fixed', 'retirement', 'education', 'privacy', 'about'];
+  const views = ['home', 'world-life', 'ranking', 'tax', 'furusato', 'mortgage', 'income', 'fixed', 'retirement', 'education', 'privacy', 'about'];
   for (const v of views) {
     html = html.replace(`{{ACTIVE_${v}}}`, v === initialView ? ' active' : '');
     html = html.replace(`{{HERO_${v}}}`, heroByView[v] ? `      ${heroByView[v]}` : '');
@@ -171,11 +171,14 @@ function buildPrefLinksHtml(currentPrefName = null, filterArea = null, excludeAr
     : excludeArea
       ? '🗾 その他エリアの都道府県別・人生攻略'
       : '🗺️ 47都道府県別・平均年収＆生活コスト攻略ページ一覧';
+  const rankingChip = (!filterArea && !excludeArea)
+    ? `<a class="seo-link-chip" style="border-color:var(--gold); color:var(--gold);" href="/japan-life/ranking/">🏆 47都道府県コスパランキングを見る</a>`
+    : '';
   return `
     <div class="rpg-card page-seo-card" style="margin-top:16px;">
       <h3>${heading}</h3>
       <p style="font-size:0.84rem; color:var(--text-secondary); margin:4px 0 8px;">各都道府県の政府統計（平均年収・物価指数・実質購買力・車必須度）と地元スタート専用ページへ移動できます。</p>
-      <div class="seo-links-grid">${chips}</div>
+      <div class="seo-links-grid">${rankingChip}${chips}</div>
     </div>`;
 }
 
@@ -464,6 +467,68 @@ for (const r of STATS.regions) {
     seoByView: { 'world-life': seoHtml }
   });
   addSitemap(`/japan-life/${slug}/`, '0.8');
+}
+
+// =========================================================================
+// 4.2 🏆 47都道府県・実質購買力コスパランキング (/japan-life/ranking/)
+// =========================================================================
+{
+  const top1 = powerSorted[0];
+  const top2 = powerSorted[1];
+  const top3 = powerSorted[2];
+  const tokyoRank = powerSorted.findIndex(r => r.name === '東京都') + 1;
+  const rankingFaq = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      {
+        '@type': 'Question',
+        name: '日本で最もコスパ（実質購買力）が高い都道府県はどこですか？',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `厚労省「賃金構造基本統計調査」と総務省「小売物価統計調査」のモデル比較では、${top1.name}（実質購買力${top1.realPower}）・${top2.name}（${top2.realPower}）・${top3.name}（${top3.realPower}）が上位に入ります。`
+        }
+      },
+      {
+        '@type': 'Question',
+        name: '東京都は平均年収1位なのに実質購買力は何位ですか？',
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: `東京都は平均年収目安615万円で全国1位ですが、家賃を含む物価指数が1.38倍と突出して高いため、年収÷物価の実質購買力スコアでは全国${tokyoRank}位（446）となります。`
+        }
+      }
+    ]
+  };
+
+  const rankingHero = `<div class="rpg-card" style="margin-bottom:18px; padding:18px 20px; border-color:rgba(245,197,66,0.45);">
+        <span class="tag tag-gold" style="margin-bottom:8px;">政府統計比較・47都道府県コスパ決定戦</span>
+        <h1 class="pixel-title" style="margin:0 0 8px; font-size:1.35rem; color:var(--gold);">🏆 47都道府県 実質購買力・コスパランキング（平均年収×物価）</h1>
+        <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">平均年収1位の東京は物価高で全国${tokyoRank}位！47都道府県の平均年収・物価指数・実質購買力・車必須度をソート比較し、気になる県でそのまま人生RPGをプレイできます。</p>
+      </div>`;
+
+  const rankingSeo = `<div class="rpg-card page-seo-card">
+        <h2>❓ 47都道府県ランキングに関するよくある質問</h2>
+        ${rankingFaq.mainEntity.map(q => `<div class="faq-item"><h3>Q. ${escHtml(q.name)}</h3><p>${escHtml(q.acceptedAnswer.text)}</p></div>`).join('')}
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-top:12px;">出典：厚生労働省「賃金構造基本統計調査」、総務省「小売物価統計調査」「家計調査」、文部科学省「学校基本調査」等をもとにモデル化。</p>
+      </div>${buildPrefLinksHtml(null, null)}`;
+
+  renderPage({
+    outPath: 'japan-life/ranking/index.html',
+    initialView: 'ranking',
+    bodyAttrs: ' data-initial-view="ranking"',
+    headMeta: buildHeadMeta({
+      title: '【政府統計】47都道府県 実質購買力・コスパランキング｜年収×物価比較【現実直視RPG】',
+      desc: `平均年収1位の東京が物価考慮の「実質購買力」だと全国${tokyoRank}位！1位${top1.name}・2位${top2.name}・3位${top3.name}など全47都道府県を年収・物価・進学率で比較。`,
+      canonical: `${SITE_URL}/japan-life/ranking/`,
+      ogTitle: `47都道府県コスパ最強ランキング｜1位${top1.name} vs 東京${tokyoRank}位【現実直視RPG】`,
+      ogDesc: `平均年収÷物価の「実質購買力」で47都道府県を徹底比較！あなたの出身県は何位？`,
+      ogImage: `${SITE_URL}/assets/ogp-japan-life.jpg?v=2`
+    }),
+    extraHead: `  <script type="application/ld+json">\n  ${JSON.stringify(rankingFaq)}\n  </script>`,
+    heroByView: { ranking: rankingHero },
+    seoByView: { ranking: rankingSeo }
+  });
+  addSitemap('/japan-life/ranking/', '0.9');
 }
 
 // =========================================================================

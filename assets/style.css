@@ -1578,6 +1578,68 @@ summary:focus-visible {
   }
 }
 
+/* =========================================================================
+   v4.8 Viral Boost: Title Codex & 47-Prefecture Ranking Table
+   ========================================================================= */
+.preset-chip.active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(245, 197, 66, 0.14);
+}
+
+.title-codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.title-codex-item {
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 9, 19, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.title-codex-item.unlocked {
+  border-color: rgba(245, 197, 66, 0.5);
+  background: rgba(245, 197, 66, 0.08);
+}
+
+.ranking-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}
+
+.ranking-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  min-width: 580px;
+}
+
+.ranking-table th,
+.ranking-table td {
+  padding: 9px 10px;
+  text-align: left;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+}
+
+.ranking-table th {
+  background: rgba(6, 9, 19, 0.85);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ranking-table tbody tr:hover {
+  background: rgba(56, 189, 248, 0.06);
+}
+
 
 
 

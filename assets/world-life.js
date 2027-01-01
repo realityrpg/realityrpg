@@ -3,6 +3,23 @@ window.WorldLifeGame = (() => {
   const RECORD_KEY = 'realityrpg_v3_life_records';
   const TOTAL_TITLES = 14;
 
+  const TITLE_CATALOG = [
+    { name: '【UR】親ガチャ破壊者（令和の下剋上神）', rarity: 'UR', hint: 'やりくり世帯から大逆転でRANK SSS達成' },
+    { name: '【UR】親ガチャも相場も超越せしFIRE神', rarity: 'UR', hint: '出現率数%のRANK SSSに到達する' },
+    { name: '【SSR】複利の永久機関マスター', rarity: 'SSR', hint: 'NISA複利×固定費結界コンボで高スコア完走' },
+    { name: '【SSR】AIバブルの覇者・DX億り人', rarity: 'SSR', hint: 'AI適性×副業二刀流コンボで高スコア完走' },
+    { name: '【SSR】日本政府統計を超越した勝ち組', rarity: 'SSR', hint: '圧倒的な資産を築いて完走する' },
+    { name: '【SR】複利の鬼・令和のインデックス仙人', rarity: 'SR', hint: 'NISA複利を活かして堅実に資産形成' },
+    { name: '【SR】政府統計が認めた隠れ最強県民', rarity: 'SR', hint: '実質購買力の高い地方県で高スコア達成' },
+    { name: '【R】車検に魂を奪われた地方民', rarity: 'R', hint: '車必須エリアで維持費ダメージを2回受ける' },
+    { name: '自由と資産を掴んだ令和の勇者', rarity: 'S', hint: 'RANK Sで人生を完走する' },
+    { name: '堅実に日本を攻略した冒険者', rarity: 'A', hint: 'RANK Aで人生を完走する' },
+    { name: '物価高と増税を耐え抜いた市民', rarity: 'B', hint: 'RANK Bで人生を完走する' },
+    { name: 'ステルス値上げに翻弄された令和の民', rarity: 'C', hint: 'RANK Cで人生を完走する' },
+    { name: '【BAD】社畜の果てに散った戦士', rarity: 'BAD', hint: 'HPが0になって倒れる' },
+    { name: '【BAD】令和の多重債務・破産王', rarity: 'BAD', hint: '資産が-900万円以下で破産する' }
+  ];
+
   const STAGES = [
     { age: 10, era: '小学生・基礎形成期', prompt: '小学生時代。習い事・塾・スポーツなど、親の世帯年収と地域の環境が影響する。' },
     { age: 18, era: '進路・上京か地元かの分岐点', prompt: '18歳になった！大学進学・上京・地元就職のどれを選ぶ？（生涯年収と奨学金に直結）' },
@@ -39,9 +56,54 @@ window.WorldLifeGame = (() => {
     return '';
   }
 
+  function getTodayJst() {
+    const d = new Date(Date.now() + 9 * 60 * 60 * 1000);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function createSeededRng(seedStr) {
+    let h = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      h ^= seedStr.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    let a = h >>> 0;
+    return function rng() {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getDailyChallenge(dateStr) {
+    const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || '')) ? dateStr : getTodayJst();
+    const rng = createSeededRng(`realityrpg-daily-${safeDate}`);
+    const regions = window.REALITY_STATS.regions;
+    const families = window.REALITY_STATS.familyTiers;
+    const jobs = window.REALITY_STATS.jobs;
+    const eras = window.REALITY_STATS.eras;
+    const region = regions[Math.floor(rng() * regions.length)];
+    const family = families[Math.floor(rng() * families.length)];
+    const job = jobs[Math.floor(rng() * jobs.length)];
+    const era = eras[Math.floor(rng() * eras.length)];
+    return { date: safeDate, region, family, job, era, rng };
+  }
+
+  function parseDailyParam() {
+    try {
+      const p = new URLSearchParams(location.search);
+      const d = p.get('daily');
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+    } catch (_) {}
+    return '';
+  }
+
   let state = null;
   let defaultPref = '';
   let vsTarget = parseVsParam();
+  let dailyParamDate = parseDailyParam();
 
   function setDefaultPref(prefName) {
     defaultPref = sanitizePrefName(prefName);
@@ -73,10 +135,11 @@ window.WorldLifeGame = (() => {
       return {
         bestHs: Number.isFinite(bestHs) && bestHs >= 0 && bestHs <= 100 ? bestHs : 0,
         plays: Number.isFinite(plays) && plays >= 0 ? Math.floor(plays) : 0,
-        unlockedTitles: Array.isArray(raw.unlockedTitles) ? raw.unlockedTitles.filter(t => typeof t === 'string').slice(0, 30) : []
+        unlockedTitles: Array.isArray(raw.unlockedTitles) ? raw.unlockedTitles.filter(t => typeof t === 'string').slice(0, 30) : [],
+        dailyBest: (raw.dailyBest && typeof raw.dailyBest === 'object' && !Array.isArray(raw.dailyBest)) ? raw.dailyBest : {}
       };
     } catch (_) {
-      return { bestHs: 0, plays: 0, unlockedTitles: [] };
+      return { bestHs: 0, plays: 0, unlockedTitles: [], dailyBest: {} };
     }
   }
 
@@ -86,13 +149,18 @@ window.WorldLifeGame = (() => {
     const hsVal = parseFloat(res.hensachi);
     if (Number.isFinite(hsVal) && hsVal > rec.bestHs) rec.bestHs = hsVal;
     if (!rec.unlockedTitles.includes(res.rareTitle)) rec.unlockedTitles.push(res.rareTitle);
+    if (state && state.dailyDate && Number.isFinite(hsVal)) {
+      const prev = Number(rec.dailyBest[state.dailyDate]) || 0;
+      if (hsVal > prev) rec.dailyBest[state.dailyDate] = hsVal;
+    }
     try { localStorage.setItem(RECORD_KEY, JSON.stringify(rec)); } catch (_) {}
     if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
       window.RealityApp.trackEvent('life_game_complete', {
         pref: state && state.region ? state.region.name : '',
         rank: res.rank,
         hensachi: Number(res.hensachi),
-        asset: state ? state.money : 0
+        asset: state ? state.money : 0,
+        daily: Boolean(state && state.dailyDate)
       });
     }
   }
@@ -139,6 +207,21 @@ window.WorldLifeGame = (() => {
     initGame(region, family, job);
   }
 
+  function startDaily(dateStr = null, navigateToGame = false) {
+    const daily = getDailyChallenge(dateStr || dailyParamDate || getTodayJst());
+    if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
+      window.RealityApp.trackEvent('life_game_start', { pref: daily.region.name, daily: true, date: daily.date });
+    }
+    initGame(daily.region, daily.family, daily.job, !navigateToGame, {
+      eraOverride: daily.era,
+      dailyDate: daily.date,
+      rng: daily.rng
+    });
+    if (navigateToGame && window.RealityApp) {
+      window.RealityApp.navigate('world-life');
+    }
+  }
+
   function startWithPreset(prefName, familyId, jobId) {
     const regions = window.REALITY_STATS.regions;
     const region = regions.find(r => r.name === prefName) || regions[0];
@@ -151,9 +234,9 @@ window.WorldLifeGame = (() => {
     window.RealityApp.navigate('world-life');
   }
 
-  function initGame(region, family, job, shouldRender = true) {
+  function initGame(region, family, job, shouldRender = true, opts = {}) {
     const eras = window.REALITY_STATS.eras;
-    const era = eras[Math.floor(Math.random() * eras.length)];
+    const era = opts.eraOverride || eras[Math.floor(Math.random() * eras.length)];
     const baseHp = clamp(72 + family.hpBonus, 50, 90);
     const baseInt = clamp(Math.round(region.collegeRate * 0.65 + 10 + family.intBonus), 22, 85);
     const startMoney = family.startMoney;
@@ -163,6 +246,8 @@ window.WorldLifeGame = (() => {
       family,
       job,
       era,
+      dailyDate: opts.dailyDate || '',
+      rng: opts.rng || null,
       movedToTokyo: region.name === '東京都',
       carHitCount: 0,
       boughtHome: false,
@@ -183,7 +268,7 @@ window.WorldLifeGame = (() => {
       finished: false,
       dead: false,
       logs: [
-        { type: 'gold', text: `【0歳】${region.icon} ${region.name}（${family.label}）に誕生！適性：${job.icon}${job.name}` },
+        { type: 'gold', text: `${opts.dailyDate ? `【📅 デイリーお題 ${opts.dailyDate}】` : '【0歳】'}${region.icon} ${region.name}（${family.label}）に誕生！適性：${job.icon}${job.name}` },
         { type: 'info', text: `時代ルール：${era.icon} ${era.name}（${era.desc}）` }
       ]
     };
@@ -592,7 +677,7 @@ window.WorldLifeGame = (() => {
     }
 
     // 4. 波乱のランダムイベント（12種からステージ・確率に応じて発生）
-    const roll = Math.random();
+    const roll = s.rng ? s.rng() : Math.random();
     if (s.stageIdx === 2 && roll < 0.35) {
       if (hasSkill(s, 'digital') || s.intel >= 68) {
         const gain = 260;
@@ -760,27 +845,58 @@ window.WorldLifeGame = (() => {
       : '';
 
     if (!state) {
+      const daily = getDailyChallenge(dailyParamDate || getTodayJst());
+      const todayBest = rec.dailyBest && rec.dailyBest[daily.date] ? Number(rec.dailyBest[daily.date]) : 0;
       const optionsHtml = window.REALITY_STATS.regions
         .map(r => `<option value="${r.name}" ${r.name === defaultPref ? 'selected' : ''}>${r.icon} ${r.name}（平均${r.avgSalary}万 / 実質力${r.realPower}）</option>`)
         .join('');
       const presetBtnHtml = defaultPref
-        ? `<button class="btn btn-primary" onclick="WorldLifeGame.start('${defaultPref}')">▶ ${defaultPref}で今すぐ人生スタート！</button>`
+        ? `<button type="button" class="btn btn-primary" onclick="WorldLifeGame.start('${defaultPref}')">▶ ${defaultPref}で今すぐ人生スタート！</button>`
         : '';
+
+      const titleCatalogHtml = TITLE_CATALOG.map(t => {
+        const unlocked = rec.unlockedTitles.includes(t.name);
+        return `
+          <div class="title-codex-item ${unlocked ? 'unlocked' : 'locked'}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:3px;">
+              <span class="tag ${unlocked ? 'tag-gold' : ''}" style="font-size:0.68rem;">${t.rarity}</span>
+              <span style="font-size:0.72rem; color:${unlocked ? 'var(--emerald)' : 'var(--text-muted)'};">${unlocked ? '✅ 解放済' : '🔒 未解放'}</span>
+            </div>
+            <div style="font-weight:700; font-size:0.82rem; color:${unlocked ? 'var(--text-primary)' : 'var(--text-muted)'};">${unlocked ? escHtml(t.name) : '？？？'}</div>
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">ヒント：${escHtml(t.hint)}</div>
+          </div>
+        `;
+      }).join('');
 
       root.innerHTML = `
         ${vsBanner}
         <div class="rpg-window" style="text-align:center; padding: 30px 22px;">
-          <span class="tag tag-gold" style="margin-bottom:12px;">ローグライク v4.0・装備＆奥義搭載</span>
+          <span class="tag tag-gold" style="margin-bottom:12px;">ローグライク v4.8・デイリーお題＆称号図鑑搭載</span>
           <h2 class="hero-title" style="font-size:clamp(1.5rem,3.6vw,2.3rem); margin-bottom:12px;">
             日本47都道府県<br><span class="accent">人生サバイバルRPG</span>
           </h2>
-          <p class="hero-lead" style="margin:0 auto 20px;">
+          <p class="hero-lead" style="margin:0 auto 18px;">
             厚労省・総務省のガチ統計で47都道府県×世帯年収×職業を生成。<br>
             スキル習得・シナジーコンボ・1回限りの奥義を駆使し、<strong>出現率3%未満の神レア「RANK SSS」</strong>を目指せ！
           </p>
 
+          <!-- 📅 今日の全国共通デイリーチャレンジ（Wordle型リテンション） -->
+          <div class="rpg-card daily-challenge-card" style="max-width:600px; margin:0 auto 18px; text-align:left; border-color:rgba(56,189,248,0.55); background:rgba(10,20,42,0.85);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <span class="tag tag-cyan">📅 今日の全国共通デイリーお題（${daily.date}）</span>
+              ${todayBest > 0 ? `<span class="tag tag-gold">本日の自己ベスト：偏差値 ${todayBest.toFixed(1)}</span>` : '<span class="tag">毎日0時更新・全員同条件</span>'}
+            </div>
+            <div style="font-weight:700; font-size:0.98rem; margin-bottom:4px;">
+              ${daily.region.icon} ${daily.region.name} × ${daily.family.label} × ${daily.job.icon}${daily.job.name}
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:12px;">
+              時代ルール：${daily.era.icon} ${daily.era.name}（日本中のプレイヤーと同じイベント順で偏差値バトル！）
+            </div>
+            <button type="button" class="btn btn-cyan btn-sm" style="width:100%;" onclick="WorldLifeGame.startDaily('${daily.date}')">🔥 今日のデイリーお題に挑戦する</button>
+          </div>
+
           ${rec.plays > 0 ? `
-            <div class="rpg-card" style="max-width:520px; margin:0 auto 20px; padding:12px 16px; background:rgba(6,9,19,0.65);">
+            <div class="rpg-card" style="max-width:600px; margin:0 auto 18px; padding:12px 16px; background:rgba(6,9,19,0.65);">
               <div style="font-size:0.84rem; color:var(--text-secondary);">
                 🏆 最高偏差値：<strong style="color:var(--gold); font-family:var(--font-mono);">${rec.bestHs.toFixed(1)}</strong> ／
                 プレイ回数：<strong>${rec.plays}回</strong> ／
@@ -789,17 +905,25 @@ window.WorldLifeGame = (() => {
             </div>
           ` : ''}
 
-          <div class="hero-actions" style="justify-content:center; margin-bottom:18px; gap:10px;">
+          <div class="hero-actions" style="justify-content:center; margin-bottom:16px; gap:10px; display:flex; flex-wrap:wrap;">
             ${presetBtnHtml}
-            <button class="btn ${defaultPref ? 'btn-cyan' : 'btn-primary'}" onclick="WorldLifeGame.start(null)">🎲 ランダム47都道府県ガチャで生まれる</button>
+            <button type="button" class="btn ${defaultPref ? 'btn-cyan' : 'btn-primary'}" onclick="WorldLifeGame.start(null)">🎲 ランダム47都道府県ガチャで生まれる</button>
+            <a href="/japan-life/ranking/" class="btn btn-secondary btn-sm" onclick="RealityApp.navigate('ranking'); return false;">🏆 47都道府県コスパランキングを見る</a>
           </div>
-          <div style="max-width:440px; margin:0 auto; display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+          <div style="max-width:440px; margin:0 auto 18px; display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
             <select id="wl-pref-select" style="flex:1; min-width:220px;" aria-label="出身都道府県を選ぶ">
               <option value="">自分の出身・居住県を選んでプレイ...</option>
               ${optionsHtml}
             </select>
-            <button class="btn btn-cyan btn-sm" onclick="WorldLifeGame.start(document.getElementById('wl-pref-select').value || null)">この県で開始</button>
+            <button type="button" class="btn btn-cyan btn-sm" onclick="WorldLifeGame.start(document.getElementById('wl-pref-select').value || null)">この県で開始</button>
           </div>
+
+          <details class="title-codex-details" style="max-width:640px; margin:0 auto; text-align:left;">
+            <summary style="cursor:pointer; font-weight:700; font-size:0.88rem; color:var(--gold); padding:8px 12px; background:rgba(6,9,19,0.55); border-radius:var(--radius-sm); border:1px solid rgba(245,197,66,0.3);">
+              📖 隠しレア称号図鑑を見る（解放済 ${rec.unlockedTitles.length} / ${TOTAL_TITLES}）
+            </summary>
+            <div class="title-codex-grid">${titleCatalogHtml}</div>
+          </details>
         </div>
       `;
       return;
@@ -956,15 +1080,18 @@ window.WorldLifeGame = (() => {
     if (!state) return;
     const res = calcResult(state);
     if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
-      window.RealityApp.trackEvent('download_result_card', { quest: 'world-life', pref: state.region.name, rank: res.rank });
+      window.RealityApp.trackEvent('download_result_card', { quest: 'world-life', pref: state.region.name, rank: res.rank, daily: Boolean(state.dailyDate) });
     }
+    const shareUrl = state.dailyDate
+      ? `https://okanerpg.com/japan-life/?daily=${encodeURIComponent(state.dailyDate)}&vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}`
+      : `https://okanerpg.com/japan-life/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}`;
     window.RealityApp.generateResultCard({
-      questName: '日本47都道府県×世帯×職業 人生RPG',
+      questName: state.dailyDate ? `📅 デイリーお題(${state.dailyDate})｜日本人生RPG` : '日本47都道府県×世帯×職業 人生RPG',
       title: `RANK ${res.rank}（偏差値${res.hensachi}）｜${res.rareTitle}`,
       hp: res.total,
       rankOverride: res.rank,
       icon: state.region.icon,
-      shareUrl: `https://okanerpg.com/japan-life/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}`,
+      shareUrl,
       metrics: [
         { label: '出生県・職業', value: `${state.region.name} / ${state.job.name}` },
         { label: '全国順位目安', value: `上位 ${res.topPct}` },
@@ -978,19 +1105,31 @@ window.WorldLifeGame = (() => {
     if (!state) return;
     const res = calcResult(state);
     if (window.RealityApp && typeof window.RealityApp.trackEvent === 'function') {
-      window.RealityApp.trackEvent('share_x', { quest: 'world-life', pref: state.region.name, rank: res.rank, hensachi: Number(res.hensachi) });
+      window.RealityApp.trackEvent('share_x', { quest: 'world-life', pref: state.region.name, rank: res.rank, hensachi: Number(res.hensachi), daily: Boolean(state.dailyDate) });
     }
+    const comboNote = state.combos.includes('fukuri_engine')
+      ? '【複利の永久機関】コンボ発動でインフレ完全粉砕した🔥'
+      : state.combos.includes('ai_tycoon')
+        ? '【令和のDX錬金術】コンボでAIバブル乗れた🤖'
+        : '';
     const comment = res.rank === 'SSS'
       ? '出現率数%の神レア【RANK SSS】叩き出した！！誰かこの記録超えてみろ👇'
       : state.dead
-        ? '過労でHP0になって草…みんな自分の出身県で生き残れる？👇'
+        ? `${state.region.name}で働いてたら過労でHP0になって草…みんな生き残れる？👇`
         : state.bankrupt
-          ? '物価高と増税で破産エンドになったんだが…誰か助けて👇'
-          : '令和の日本サバイバルきつすぎない？あなたの県は何モード？👇';
-    const vsUrl = `https://okanerpg.com/japan-life/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}`;
-    const text = `【現実直視RPG｜日本47都道府県・人生ガチャ】\n${state.region.icon}${state.region.name}×${state.job.icon}${state.job.name}で最終資産${state.money.toLocaleString()}万円！\n結果：RANK ${res.rank}（偏差値${res.hensachi} / ${res.rareTitle}）\n${comment}\n#現実直視RPG #日本人生ガチャ`;
+          ? `${state.region.name}で物価高と増税食らって破産エンドになったんだが…誰か助けて👇`
+          : state.region.name === '東京都'
+            ? '東京生まれなのに物価高すぎてキツいんだが…地方の方が勝ち組？👇'
+            : comboNote || '令和の日本サバイバルきつすぎない？あなたの出身県は何モード？👇';
+    const vsUrl = state.dailyDate
+      ? `https://okanerpg.com/japan-life/?daily=${encodeURIComponent(state.dailyDate)}&vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}`
+      : `https://okanerpg.com/japan-life/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}`;
+    const header = state.dailyDate
+      ? `【📅 デイリーお題 ${state.dailyDate}｜現実直視RPG】`
+      : '【現実直視RPG｜日本47都道府県・人生ガチャ】';
+    const text = `${header}\n${state.region.icon}${state.region.name}×${state.job.icon}${state.job.name}で最終資産${state.money.toLocaleString()}万円！\n結果：RANK ${res.rank}（偏差値${res.hensachi} / ${res.rareTitle}）\n${comment}\n#現実直視RPG #日本人生ガチャ`;
     window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(vsUrl)}`, '_blank', 'noopener,noreferrer');
   }
 
-  return { start, startWithPreset, setDefaultPref, choose, useTrump, render, downloadCard, shareX };
+  return { start, startDaily, getDailyChallenge, startWithPreset, setDefaultPref, choose, useTrump, render, downloadCard, shareX };
 })();
