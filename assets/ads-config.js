@@ -21,9 +21,9 @@ window.REALITY_ADS_CONFIG = {
       impPixel: ''   // 例: 'https://www10.a8.net/0.gif?a8mat=XXXXXXXX'
     },
     fp_consult: {
-      // 推奨案件例：マネードクター、ほけんのぜんぶ、マネーキャリア など
-      url: '',
-      impPixel: ''
+      // バリューコマース みんなの生命保険アドバイザー（提携完了 2027-01-01）。A8マネードクターは審査中
+      url: 'https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=3796464&pid=892796149',
+      impPixel: 'https://ad.jp.ap.valuecommerce.com/servlet/gifbanner?sid=3796464&pid=892796149'
     },
     nisa_account: {
       // 推奨案件例：SBI証券、松井証券、マネックス証券、DMM株 など
@@ -31,9 +31,9 @@ window.REALITY_ADS_CONFIG = {
       impPixel: ''
     },
     career_change: {
-      // 推奨案件例：リクルートエージェント、doda、ミイダス、ビズリーチ など
-      url: '',
-      impPixel: ''
+      // バリューコマース ユメキャリ転職エージェント（提携完了 2027-01-01）。A8ミイダスは審査中
+      url: 'https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=3796464&pid=892796151',
+      impPixel: 'https://ad.jp.ap.valuecommerce.com/servlet/gifbanner?sid=3796464&pid=892796151'
     },
     cheap_sim: {
       // A8.net 即モバ（提携完了 2027-01-01）。楽天モバイルは審査中
