@@ -91,55 +91,79 @@ window.REALITY_STATS = (() => {
     { id: 'ai_boom', name: 'AI・DXバブル時代', icon: '🤖', desc: 'IT・スキル投資のリターンが爆増。変化に適応した者が勝つ！' }
   ];
 
-  // 💰 収益化・現実の武器屋（ASPアフィリエイトリンクはここのurlを差し替えるだけで全クエストに反映！）
+  // 💰 収益化・現実の武器屋（ads-config.js でASP URLを設定すると自動でPR表記＆sponsored有効化）
   const affiliateOffers = {
     mortgage_refinance: {
       id: 'mortgage_refinance',
       category: '住宅ローン',
+      serviceName: 'モゲチェック',
+      badge: '所要3分・完全無料',
       equipName: '🔄 住宅ローン借り換えの秘宝',
-      cta: '3分で借り換えメリット額を無料診断する（PR）',
+      cta: 'モゲチェックで借り換えメリット額を無料診断する',
       desc: '主要銀行の最新金利を一括比較。金利+1.0%時代の最強の防御装備。',
-      url: 'https://mogecheck.jp/' // ← A8.net等のASPリンクに差し替えてください
+      benefits: ['全国主要銀行の金利を一括比較', 'スマホで3分・無料シミュレーション', '借り換えで減らせる総返済額が即わかる'],
+      url: 'https://mogecheck.jp/',
+      isAffiliate: false
     },
     fp_consult: {
       id: 'fp_consult',
       category: '無料FP相談・保険見直し',
+      serviceName: 'マネードクター',
+      badge: '何度でも相談無料',
       equipName: '🧙 ギルドの賢者（無料FP相談）',
-      cta: 'お金のプロに無料で家計・老後プランを相談する（PR）',
+      cta: 'お金のプロに無料で家計・老後プランを相談する',
       desc: '保険料ゴーレム・老後破綻・教育費の悩みをプロが無料で処方箋化。',
-      url: 'https://fp-moneydoctor.com/' // ← ASPリンクに差し替え
+      benefits: ['何度相談しても完全無料', '保険・老後・教育費をまとめて診断', 'オンライン・対面どちらも対応'],
+      url: 'https://fp-moneydoctor.com/',
+      isAffiliate: false
     },
     nisa_account: {
       id: 'nisa_account',
       category: '新NISA・ネット証券',
+      serviceName: 'SBI証券',
+      badge: '口座開設無料',
       equipName: '📈 新NISA・複利の聖剣',
-      cta: '手数料最安クラスのネット証券で新NISAを始める（PR）',
+      cta: 'SBI証券で新NISAの詳細・口座開設を見る',
       desc: 'インフレ魔王に対抗する必須装備。月1万円から全世界株へ非課税投資。',
-      url: 'https://www.sbisec.co.jp/' // ← ASPリンクに差し替え
+      benefits: ['売買手数料・口座管理料が無料', '月100円から全世界株・S&P500に積立可能', 'ネット証券トップクラスの取扱銘柄数'],
+      url: 'https://www.sbisec.co.jp/',
+      isAffiliate: false
     },
     career_change: {
       id: 'career_change',
-      category: '転職・年収査定',
-      equipName: '🚀 年収ブーストの翼（無料年収査定）',
-      cta: '今の自分の「適正年収」を3分で無料査定する（PR）',
+      category: '転職・年収アップ',
+      serviceName: 'ビズリーチ',
+      badge: '無料登録',
+      equipName: '🚀 年収ブーストの翼（転職・市場価値）',
+      cta: 'ビズリーチで自分の市場価値・スカウトを見る',
       desc: '同じ労働時間でも業界を変えるだけで年収+80万円狙える最強の攻撃コマンド。',
-      url: 'https://www.bizreach.jp/' // ← ASPリンクに差し替え
+      benefits: ['企業やヘッドハンターから直接スカウト', '自分の適正年収レンジを把握できる', '今すぐ転職しなくても情報収集OK'],
+      url: 'https://www.bizreach.jp/',
+      isAffiliate: false
     },
     cheap_sim: {
       id: 'cheap_sim',
       category: '格安SIM・通信費',
+      serviceName: '楽天モバイル',
+      badge: '固定費カット定番',
       equipName: '📱 格安SIMの衣（固定費-5,000円/月）',
-      cta: 'スマホ代を今すぐ半額以下にするプランを見る（PR）',
+      cta: '楽天モバイルの料金プランを見る',
       desc: '10年間で60万円のダメージをノーリスクでカットする最速の固定費討伐装備。',
-      url: 'https://network.mobile.rakuten.co.jp/' // ← ASPリンクに差し替え
+      benefits: ['使った分だけのシンプルな段階制プラン', '契約事務手数料・解約金ゼロ', '大手キャリアから乗り換えで月数千円カット'],
+      url: 'https://network.mobile.rakuten.co.jp/',
+      isAffiliate: false
     },
     furusato: {
       id: 'furusato',
       category: 'ふるさと納税・節税',
+      serviceName: '楽天ふるさと納税',
+      badge: '実質2,000円',
       equipName: '🎁 ふるさと納税の錬金術',
-      cta: '実質2,000円でお米・日用品を召喚する（PR）',
+      cta: '楽天ふるさと納税で控除上限・返礼品を見る',
       desc: '住民税スライムから合法的に生活費を取り戻す、会社員必須の節税魔法。',
-      url: 'https://event.rakuten.co.jp/furusato/' // ← ASPリンクに差し替え
+      benefits: ['実質2,000円負担でお米・日用品を確保', 'ワンストップ特例で確定申告不要（5自治体まで）', '自分の控除上限額をかんたん試算'],
+      url: 'https://event.rakuten.co.jp/furusato/',
+      isAffiliate: false
     }
   };
 

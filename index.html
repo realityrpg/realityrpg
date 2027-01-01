@@ -41,25 +41,25 @@
 
   <header class="site-header">
     <div class="header-inner">
-      <a href="#home" class="brand" onclick="RealityApp.navigate('home'); return false;">
+      <a href="/" class="brand" onclick="RealityApp.navigate('home'); return false;">
         <span class="brand-icon">⚔</span>
         <span>現実直視RPG</span>
       </a>
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
         <button id="sfx-toggle-btn" class="sfx-btn" onclick="RealityApp.toggleSfx()" aria-label="8bit効果音切替">🔇 音OFF</button>
         <button class="mobile-menu-btn" onclick="RealityApp.toggleMobileMenu()" aria-label="メニューを開く">☰ メニュー</button>
       </div>
       <nav id="nav-links" class="nav-links" aria-label="メインナビゲーション">
-        <button class="nav-btn active" data-view="home" onclick="RealityApp.navigate('home')">ホーム</button>
-        <button class="nav-btn" data-view="world-life" onclick="RealityApp.navigate('world-life')">🇯🇵 日本人生RPG</button>
-        <button class="nav-btn" data-view="tax" onclick="RealityApp.navigate('tax')">💸 手取り診断</button>
-        <button class="nav-btn" data-view="mortgage" onclick="RealityApp.navigate('mortgage')">🏠 住宅ローン</button>
-        <button class="nav-btn" data-view="income" onclick="RealityApp.navigate('income')">📈 生涯年収</button>
-        <button class="nav-btn" data-view="fixed" onclick="RealityApp.navigate('fixed')">👾 固定費討伐</button>
-        <button class="nav-btn" data-view="retirement" onclick="RealityApp.navigate('retirement')">🕳️ 老後資金</button>
-        <button class="nav-btn" data-view="education" onclick="RealityApp.navigate('education')">🐉 教育費</button>
-        <button class="nav-btn" data-view="shop" onclick="RealityApp.navigate('shop')">🏪 武器屋</button>
-        <button class="nav-btn" data-view="codex" onclick="RealityApp.navigate('codex')">📖 統計図鑑</button>
+        <a href="/" class="nav-btn active" data-view="home" onclick="RealityApp.navigate('home'); return false;">ホーム</a>
+        <a href="/japan-life/" class="nav-btn" data-view="world-life" onclick="RealityApp.navigate('world-life'); return false;">🇯🇵 人生ガチャ</a>
+        <a href="/tax/" class="nav-btn" data-view="tax" onclick="RealityApp.navigate('tax'); return false;">💸 手取り</a>
+        <a href="/mortgage/" class="nav-btn" data-view="mortgage" onclick="RealityApp.navigate('mortgage'); return false;">🏠 住宅ローン</a>
+        <a href="/income/" class="nav-btn" data-view="income" onclick="RealityApp.navigate('income'); return false;">📈 生涯年収</a>
+        <a href="/fixed/" class="nav-btn" data-view="fixed" onclick="RealityApp.navigate('fixed'); return false;">👾 固定費</a>
+        <a href="/retirement/" class="nav-btn" data-view="retirement" onclick="RealityApp.navigate('retirement'); return false;">🕳️ 老後</a>
+        <a href="/education/" class="nav-btn" data-view="education" onclick="RealityApp.navigate('education'); return false;">🐉 教育費</a>
+        <a href="/#shop" class="nav-btn" data-view="shop" onclick="RealityApp.navigate('shop'); return false;">🏪 武器屋</a>
+        <a href="/#codex" class="nav-btn" data-view="codex" onclick="RealityApp.navigate('codex'); return false;">📖 図鑑</a>
       </nav>
     </div>
   </header>
@@ -79,25 +79,11 @@
   <main class="container">
     <!-- ==================== HOME VIEW ==================== -->
     <section id="view-home" class="view-section active">
-      <!-- Compact Adventurer Status Bar -->
-      <div class="status-box" style="margin-bottom: 18px; padding: 12px 16px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:6px;">
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <strong id="adv-lv" style="font-family:var(--font-mono); color:var(--gold);">Lv.1</strong>
-            <span id="adv-title" style="font-size:0.86rem; font-weight:700;">現実逃避の村人</span>
-          </div>
-          <div style="font-size:0.82rem; color:var(--text-muted);">クエスト攻略：<strong id="adv-count" style="font-family:var(--font-mono); color:var(--cyan);">0 / 7</strong></div>
-        </div>
-        <div class="bar-track" style="height:8px;">
-          <div id="adv-xp-bar" class="bar-fill xp" style="width: 0%;"></div>
-        </div>
-      </div>
-
-      <!-- First-View Hero + 3-Sec Instant Gacha -->
-      <div class="rpg-window" style="margin-bottom: 28px; padding: 24px;">
+      <!-- First-View Hero + 3-Sec Instant Gacha (Top Priority for Mobile & PC FV) -->
+      <div class="rpg-window" style="margin-bottom: 20px; padding: 22px;">
         <span class="tag tag-gold" style="margin-bottom: 10px;">日本政府統計 × 令和サバイバルRPG</span>
         <h1 class="hero-title" style="margin-bottom: 10px;">その給料明細、<span class="accent">HP削られてます。</span></h1>
-        <p class="hero-lead" style="margin-bottom: 18px; font-size: 0.94rem;">
+        <p class="hero-lead" style="margin-bottom: 16px; font-size: 0.94rem;">
           国税庁・総務省・厚労省のガチデータで、あなたの家計と人生を強制ステータス化。まずは3秒ガチャで運試し！
         </p>
 
@@ -110,11 +96,25 @@
         </div>
       </div>
 
-      <!-- Quest Grid -->
+      <!-- Compact Adventurer Status Bar -->
+      <div class="status-box" style="margin-bottom: 22px; padding: 12px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:6px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong id="adv-lv" style="font-family:var(--font-mono); color:var(--gold);">Lv.1</strong>
+            <span id="adv-title" style="font-size:0.86rem; font-weight:700;">現実逃避の村人</span>
+          </div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">クエスト攻略：<strong id="adv-count" style="font-family:var(--font-mono); color:var(--cyan);">0 / 7</strong></div>
+        </div>
+        <div class="bar-track" style="height:8px;">
+          <div id="adv-xp-bar" class="bar-fill xp" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Quest Grid (Crawlable Anchor Cards + Instant SPA Navigation) -->
       <div id="quest-list" style="margin-bottom: 32px;">
         <h2 class="section-heading">クエストを えらんでください</h2>
         <div class="grid-3">
-          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('world-life')">
+          <a href="/japan-life/" class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('world-life'); return false;">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <span class="tag tag-gold">一番人気・47都道府県</span>
@@ -126,9 +126,9 @@
               </p>
             </div>
             <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ 人生をはじめる</div>
-          </article>
+          </a>
 
-          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('tax')">
+          <a href="/tax/" class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('tax'); return false;">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <span class="tag tag-crimson">手取りの現実</span>
@@ -140,9 +140,9 @@
               </p>
             </div>
             <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ 手取りを直視する</div>
-          </article>
+          </a>
 
-          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('mortgage')">
+          <a href="/mortgage/" class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('mortgage'); return false;">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <span class="tag tag-cyan">金利バトル</span>
@@ -154,9 +154,9 @@
               </p>
             </div>
             <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ バトル開始</div>
-          </article>
+          </a>
 
-          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('income')">
+          <a href="/income/" class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('income'); return false;">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <span class="tag tag-cyan">インフレ防衛</span>
@@ -168,9 +168,9 @@
               </p>
             </div>
             <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ バトル開始</div>
-          </article>
+          </a>
 
-          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('fixed')">
+          <a href="/fixed/" class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('fixed'); return false;">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <span class="tag tag-emerald">装備で討伐</span>
@@ -182,9 +182,9 @@
               </p>
             </div>
             <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ 討伐に向かう</div>
-          </article>
+          </a>
 
-          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('retirement')">
+          <a href="/retirement/" class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('retirement'); return false;">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <span class="tag tag-cyan">資産グラフ付</span>
@@ -196,9 +196,9 @@
               </p>
             </div>
             <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ ダンジョン潜入</div>
-          </article>
+          </a>
 
-          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('education')">
+          <a href="/education/" class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('education'); return false;">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <span class="tag tag-gold">文科省統計</span>
@@ -210,9 +210,9 @@
               </p>
             </div>
             <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ ルート診断</div>
-          </article>
+          </a>
 
-          <article class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('shop')" style="border-color:rgba(245,197,66,0.4);">
+          <a href="/#shop" class="rpg-card rpg-card-interactive" onclick="RealityApp.navigate('shop'); return false;" style="border-color:rgba(245,197,66,0.4);">
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <span class="tag tag-gold">現実の攻略装備</span>
@@ -220,11 +220,11 @@
               </div>
               <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.12rem;">🏪 現実の武器屋</h3>
               <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">
-                借り換え・無料FP相談・新NISA・格安SIM・年収査定など、現実世界で家計HPを回復する公式装備一覧。
+                借り換え・無料FP相談・新NISA・格安SIM・転職相談など、現実世界で家計HPを回復する公式装備一覧。
               </p>
             </div>
             <div style="color:var(--gold); font-weight:700; font-size:0.88rem;">▶ 武器屋をのぞく</div>
-          </article>
+          </a>
         </div>
       </div>
 
@@ -297,7 +297,7 @@
           </div>
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('tax')">𝕏 で現実を叫ぶ</button>
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('tax')">🖼️ 結果カード保存</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('tax')">📤 画像つきでシェア</button>
           </div>
         </div>
       </div>
@@ -365,7 +365,7 @@
           </div>
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('mortgage')">𝕏 で現実を叫ぶ</button>
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('mortgage')">🖼️ 結果カード保存</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('mortgage')">📤 画像つきでシェア</button>
           </div>
         </div>
       </div>
@@ -433,7 +433,7 @@
           </div>
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('income')">𝕏 で現実を叫ぶ</button>
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('income')">🖼️ 結果カード保存</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('income')">📤 画像つきでシェア</button>
           </div>
         </div>
       </div>
@@ -503,7 +503,7 @@
           <div id="f-stat-compare" class="stat-source-box" style="text-align:left;"></div>
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('fixed')">𝕏 で現実を叫ぶ</button>
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('fixed')">🖼️ 結果カード保存</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('fixed')">📤 画像つきでシェア</button>
           </div>
         </div>
       </div>
@@ -566,7 +566,7 @@
           </div>
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('retirement')">𝕏 で現実を叫ぶ</button>
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('retirement')">🖼️ 結果カード保存</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('retirement')">📤 画像つきでシェア</button>
           </div>
         </div>
       </div>
@@ -643,7 +643,7 @@
           </div>
           <div class="share-bar">
             <button class="btn btn-primary btn-sm" onclick="RealityApp.shareQuest('education')">𝕏 で現実を叫ぶ</button>
-            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('education')">🖼️ 結果カード保存</button>
+            <button class="btn btn-cyan btn-sm" onclick="RealityApp.downloadQuestCard('education')">📤 画像つきでシェア</button>
           </div>
         </div>
       </div>
@@ -714,7 +714,7 @@
 
         <h3>3. アフィリエイトプログラム（PR表記）について</h3>
         <p>
-          当サイトは、A8.net 等のアフィリエイトサービスプロバイダ（ASP）および Amazonアソシエイト・プログラムに参加しており、適格販売およびサービス申し込みにより紹介料を得ています。該当リンクおよびセクションには「PR」または広告である旨を明記しています。
+          当サイトは、A8.net・バリューコマース等のアフィリエイトサービスプロバイダ（ASP）および Amazonアソシエイト・プログラムに参加しており、適格販売およびサービス申し込みにより紹介料を得る場合があります。アフィリエイト広告を含むリンクおよびセクションには「PR」と明記しています。
         </p>
         <p>
           <strong>Amazonのアソシエイトとして、現実直視RPGは適格販売により収入を得ています。</strong>
@@ -763,42 +763,54 @@
     </section>
     <section class="static-guide" aria-label="各シミュレーターの解説">
       <h2>各シミュレーターの使い方と計算の前提</h2>
-      <p>現実直視RPGは、国税庁・総務省・厚生労働省などの公的統計をもとに、家計のお金をRPG形式で診断する無料シミュレーションサイトです。入力した数値はブラウザ内でのみ計算され、サーバーへ送信されることはありません。以下に主要シミュレーターの使い方、計算の前提、出典、結果の見方をまとめます。</p>
-      <h3>手取り診断（税金・社会保険料）</h3>
-      <p>年収を入力すると、所得税・住民税・健康保険料・厚生年金保険料・雇用保険料の概算と手取り額を表示します。所得税は給与所得控除と基礎控除を反映した速算表、住民税は所得割10%と均等割を前提にしています。社会保険料は標準報酬月額の等級表に基づく概算で、協会けんぽの平均的な料率を用いています。扶養家族の人数や各種控除、自治体ごとの住民税の違い、賞与の有無によって実際の金額は変わるため、結果はあくまで目安としてご覧ください。平均給与の比較には国税庁「民間給与実態統計調査」の平均給与（2024年分で約478万円）を用いています。</p>
-      <h3>住宅ローン金利上昇シミュレーション</h3>
-      <p>借入残高・残り期間・現在の金利を入力すると、金利が+1.0%や+1.5%上昇した場合の毎月返済額と総返済額の増加分を計算します。返済方式は元利均等返済を前提とし、金利上昇は即時に全期間へ適用される単純化したモデルです。実際には変動金利の5年ルールや125%ルール、金融機関ごとの金利見直し時期によって影響は緩やかになります。借り換えや繰上返済、固定金利への切り替えを検討する際の耐久チェックとしてお使いください。世帯年収の比較には住宅金融支援機構フラット35利用者の平均世帯年収（約669万円）を参考値として示しています。</p>
-      <h3>生涯年収シミュレーション</h3>
-      <p>現在の年齢と年収、昇給率の想定を入力すると、定年までの累計収入を試算します。昇給率は一定として計算するため、転職・昇進・育児休業などの変動は含まれません。賃金の水準比較には厚生労働省「賃金構造基本統計調査」の年齢階級別賃金を用いています。将来の収入を保証するものではなく、貯蓄計画や老後資金の見通しを立てるための概算モデルです。</p>
-      <h3>老後資金シミュレーション</h3>
-      <p>現在の貯蓄額・毎月の積立額・想定利回りを入力すると、退職時点の資産額と、老後の生活費に対する不足額を試算します。生活費の目安には総務省「家計調査」における高齢夫婦無職世帯の消費支出（月約25.7万円）と実収入との差額（月約3.4万円の不足）を用いています。公的年金の受給額は加入歴によって大きく異なるため、ねんきん定期便の見込額と合わせてご確認ください。利回りは一定として計算しており、運用成果を保証するものではありません。</p>
-      <h3>47都道府県・日本人生ガチャ</h3>
-      <p>都道府県ごとの平均賃金・家賃水準・物価などの公的統計を比較し、住む場所によって生涯の収支がどう変わるかを体験できるコンテンツです。賃金は厚生労働省の調査、家賃は総務省「住宅・土地統計調査」などを出典としています。統計は都道府県全体の平均であり、市区町村や個人の条件によって実態は異なります。移住や転勤を考える際の参考情報としてご覧ください。</p>
-      <h3>年収上位%診断と固定費討伐</h3>
-      <p>年収上位%診断は、国税庁の給与分布データをもとに、入力した年収が給与所得者全体の上位何%に位置するかを推定します。固定費討伐は、通信費などの毎月の固定費を総務省「家計調査」の世帯平均（通信費は月約1.18万円）と比べ、見直しによる年間削減額を試算します。いずれも統計に基づく概算であり、個別の契約条件によって結果は変わります。</p>
+      <p>現実直視RPGは、<a href="https://www.nta.go.jp/publication/statistics/kokuzeicho/minkan/top.htm" target="_blank" rel="noopener noreferrer">国税庁「民間給与実態統計調査」</a>・<a href="https://www.stat.go.jp/data/kakei/" target="_blank" rel="noopener noreferrer">総務省「家計調査」</a>・<a href="https://www.mhlw.go.jp/toukei/list/chinginkouzou.html" target="_blank" rel="noopener noreferrer">厚生労働省「賃金構造基本統計調査」</a>などの公的統計をもとに、家計のお金をRPG形式で診断する無料シミュレーションサイトです。入力した数値はブラウザ内でのみ計算され、サーバーへ送信されることはありません。</p>
+      <details>
+        <summary>手取り診断（税金・社会保険料）の計算前提</summary>
+        <p>年収を入力すると、所得税・住民税・健康保険料・厚生年金保険料・雇用保険料の概算と手取り額を表示します。所得税は給与所得控除と基礎控除を反映した速算表、住民税は所得割10%と均等割を前提にしています。社会保険料は標準報酬月額の等級表に基づく概算で、協会けんぽの平均的な料率を用いています。扶養家族の人数や各種控除、自治体ごとの住民税の違い、賞与の有無によって実際の金額は変わるため、結果はあくまで目安としてご覧ください。平均給与の比較には国税庁「民間給与実態統計調査」の平均給与（約478万円）を用いています。</p>
+      </details>
+      <details>
+        <summary>住宅ローン金利上昇シミュレーションの前提</summary>
+        <p>借入残高・残り期間・現在の金利を入力すると、金利が+1.0%や+1.5%上昇した場合の毎月返済額と総返済額の増加分を計算します。返済方式は元利均等返済を前提とし、金利上昇は即時に全期間へ適用される単純化したモデルです。実際には変動金利の5年ルールや125%ルール、金融機関ごとの金利見直し時期によって影響は緩やかになります。借り換えや繰上返済、固定金利への切り替えを検討する際の耐久チェックとしてお使いください。世帯年収の比較には<a href="https://www.jhf.go.jp/about/research/loan_flat35.html" target="_blank" rel="noopener noreferrer">住宅金融支援機構フラット35利用者調査</a>を参考値として示しています。</p>
+      </details>
+      <details>
+        <summary>生涯年収・インフレシミュレーションの前提</summary>
+        <p>現在の年齢と年収、昇給率の想定を入力すると、定年までの累計収入とインフレによる実質目減りを試算します。賃金の水準比較には厚生労働省「賃金構造基本統計調査」の年齢階級別賃金を用いています。将来の収入を保証するものではなく、貯蓄計画や老後資金の見通しを立てるための概算モデルです。</p>
+      </details>
+      <details>
+        <summary>老後資金シミュレーションの前提</summary>
+        <p>現在の貯蓄額・毎月の積立額・想定利回りを入力すると、退職時点の資産額と、老後の生活費に対する不足額を試算します。生活費の目安には総務省「家計調査」における高齢夫婦無職世帯の消費支出と実収入との差額（月約3.4万円の不足）を用いています。公的年金の受給額は加入歴によって大きく異なるため、ねんきん定期便の見込額と合わせてご確認ください。</p>
+      </details>
+      <details>
+        <summary>47都道府県・日本人生ガチャの前提</summary>
+        <p>都道府県ごとの平均賃金・家賃水準・物価などの公的統計を比較し、住む場所によって生涯の収支がどう変わるかを体験できるコンテンツです。賃金は厚生労働省の調査、物価・家賃は総務省の統計などを出典としています。統計は都道府県全体の平均であり、市区町村や個人の条件によって実態は異なります。</p>
+      </details>
+      <details>
+        <summary>固定費討伐・教育費ドラゴンの前提</summary>
+        <p>固定費討伐は、通信費などの毎月の固定費を総務省「家計調査」の世帯平均（通信費は月約1.18万円）と比べ、見直しによる年間削減額を試算します。教育費は<a href="https://www.mext.go.jp/b_menu/toukei/chousa03/gakushuuhi/1268091.htm" target="_blank" rel="noopener noreferrer">文部科学省「子供の学習費調査」</a>の平均値をもとに公立・私立ルート別の総額を算出しています。</p>
+      </details>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-links">
-        <button onclick="RealityApp.navigate('home')">ホーム</button>
-        <button onclick="RealityApp.navigate('world-life')">日本人生RPG</button>
-        <button onclick="RealityApp.navigate('tax')">手取り診断</button>
-        <button onclick="RealityApp.navigate('mortgage')">住宅ローン</button>
-        <button onclick="RealityApp.navigate('income')">生涯年収</button>
-        <button onclick="RealityApp.navigate('fixed')">固定費討伐</button>
-        <button onclick="RealityApp.navigate('retirement')">老後資金</button>
-        <button onclick="RealityApp.navigate('education')">教育費</button>
-        <button onclick="RealityApp.navigate('shop')">現実の武器屋</button>
-        <button onclick="RealityApp.navigate('codex')">公的統計データ図鑑</button>
-        <button onclick="RealityApp.navigate('privacy')">プライバシーポリシー・広告について</button>
-        <button onclick="RealityApp.navigate('about')">運営者情報・お問い合わせ</button>
+        <a href="/" onclick="RealityApp.navigate('home'); return false;">ホーム</a>
+        <a href="/japan-life/" onclick="RealityApp.navigate('world-life'); return false;">日本人生RPG</a>
+        <a href="/tax/" onclick="RealityApp.navigate('tax'); return false;">手取り診断</a>
+        <a href="/mortgage/" onclick="RealityApp.navigate('mortgage'); return false;">住宅ローン</a>
+        <a href="/income/" onclick="RealityApp.navigate('income'); return false;">生涯年収</a>
+        <a href="/fixed/" onclick="RealityApp.navigate('fixed'); return false;">固定費討伐</a>
+        <a href="/retirement/" onclick="RealityApp.navigate('retirement'); return false;">老後資金</a>
+        <a href="/education/" onclick="RealityApp.navigate('education'); return false;">教育費</a>
+        <a href="/#shop" onclick="RealityApp.navigate('shop'); return false;">現実の武器屋</a>
+        <a href="/#codex" onclick="RealityApp.navigate('codex'); return false;">公的統計データ図鑑</a>
+        <a href="/#privacy" onclick="RealityApp.navigate('privacy'); return false;">プライバシーポリシー・広告について</a>
+        <a href="/#about" onclick="RealityApp.navigate('about'); return false;">運営者情報・お問い合わせ</a>
       </div>
       <div>
         ※本サイトのシミュレーション結果は政府統計に基づく概算モデルであり、将来の運用成果や家計収支を保証するものではありません。
       </div>
-      <div>© 2026 現実直視RPG</div>
+      <div>© <span id="copyright-year">2027</span> 現実直視RPG</div>
     </div>
   </footer>
 

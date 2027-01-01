@@ -200,8 +200,39 @@ window.RealityApp = (() => {
     return list[list.length - 1];
   }
 
-  // 💰 スキル発動トリガー型・現実の対策アクション（初期は押し売り感ゼロで非表示、スキルONまたはHP危険時のみ展開）
-  function renderActionPanel(containerId, { offerKey, customHeadline, urgentFp = false, showMain = false }) {
+  // 💰 現実の対策アクションパネル（サービス名・メリット・自動PR判定つき）
+  function renderOfferCard(offer, { headline, isUrgent = false } = {}) {
+    if (!offer) return '';
+    const isAff = Boolean(offer.isAffiliate);
+    const relAttr = isAff ? 'noopener noreferrer sponsored' : 'noopener noreferrer';
+    const prBadge = isAff ? '<span class="tag tag-emerald">PR</span>' : '<span class="tag">公式</span>';
+    const subBadge = offer.badge ? `<span class="tag tag-cyan">${offer.badge}</span>` : '';
+    const benefitsHtml = Array.isArray(offer.benefits) && offer.benefits.length
+      ? `<ul class="offer-benefits">${offer.benefits.map(b => `<li>✔ ${b}</li>`).join('')}</ul>`
+      : '';
+    const pixelHtml = offer.impPixel
+      ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${offer.impPixel}" alt="" loading="lazy">`
+      : '';
+    const btnClass = isUrgent ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm';
+    const btnStyle = isUrgent ? 'width:100%; border-color:var(--crimson);' : 'width:100%;';
+    const ctaLabel = isAff ? `${offer.cta}（PR）` : offer.cta;
+
+    return `
+      <div class="dialogue-box offer-card ${isUrgent ? 'offer-card-urgent' : ''}" style="margin-top: 12px; animation: fadeIn 0.25s ease; position:relative;">
+        <div class="offer-card-head">
+          <span class="offer-card-kicker">${isUrgent ? '🆘 緊急クエスト：HP危険水域！' : '⚔ 現実世界で装備を発動する'}</span>
+          <div class="offer-card-badges">${subBadge}${prBadge}</div>
+        </div>
+        ${offer.serviceName ? `<div class="offer-service-name">${offer.serviceName}</div>` : ''}
+        <div class="offer-card-desc">${headline || offer.desc}</div>
+        ${benefitsHtml}
+        <a class="${btnClass}" style="${btnStyle}" href="${offer.url}" target="_blank" rel="${relAttr}">▶ ${ctaLabel}</a>
+        ${pixelHtml}
+      </div>
+    `;
+  }
+
+  function renderActionPanel(containerId, { offerKey, customHeadline, urgentFp = false, showMain = true }) {
     const el = document.getElementById(containerId);
     if (!el) return;
     if (!showMain && !urgentFp) {
@@ -211,30 +242,16 @@ window.RealityApp = (() => {
     const offers = window.REALITY_STATS.affiliateOffers;
     const mainOffer = offers[offerKey];
     const fpOffer = offers.fp_consult;
-    const pixelHtml = (o) => (o && o.impPixel)
-      ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${o.impPixel}" alt="" loading="lazy">`
-      : '';
 
     let html = '';
     if (showMain && mainOffer) {
-      html += `
-        <div class="dialogue-box" style="border-color: var(--gold); margin-top: 12px; animation: fadeIn 0.25s ease; position:relative;">
-          <div style="font-size:0.78rem; color:var(--gold); font-weight:700; margin-bottom:4px;">⚔ 現実世界で装備を発動する（PR）</div>
-          <div style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:10px;">${customHeadline || mainOffer.desc}</div>
-          <a class="btn btn-primary btn-sm" style="width:100%;" href="${mainOffer.url}" target="_blank" rel="noopener noreferrer sponsored">▶ ${mainOffer.cta}</a>
-          ${pixelHtml(mainOffer)}
-        </div>
-      `;
+      html += renderOfferCard(mainOffer, { headline: customHeadline, isUrgent: false });
     }
     if (urgentFp && (!showMain || offerKey !== 'fp_consult')) {
-      html += `
-        <div class="dialogue-box" style="border-color: var(--crimson); background: rgba(248,113,113,0.08); margin-top: 10px; animation: fadeIn 0.25s ease; position:relative;">
-          <div style="font-size:0.78rem; color:var(--crimson); font-weight:700; margin-bottom:4px;">🆘 緊急クエスト：HP危険水域！</div>
-          <div style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:8px;">このまま放置すると家計ダメージが拡大中。ギルドの賢者（無料FP）に処方箋を作ってもらおう。</div>
-          <a class="btn btn-secondary btn-sm" style="width:100%; border-color:var(--crimson);" href="${fpOffer.url}" target="_blank" rel="noopener noreferrer sponsored">🧙 ${fpOffer.cta}</a>
-          ${pixelHtml(fpOffer)}
-        </div>
-      `;
+      html += renderOfferCard(fpOffer, {
+        headline: 'このまま放置すると家計ダメージが拡大中。プロに無料で保険・老後・家計の処方箋を作ってもらおう。',
+        isUrgent: true
+      });
     }
     el.innerHTML = html;
   }
@@ -250,7 +267,7 @@ window.RealityApp = (() => {
     const jobs = window.REALITY_STATS.jobs;
     const job = jobs[Math.floor(Math.random() * jobs.length)];
     const estSalary = Math.round(region.avgSalary * job.mult);
-    const estNetLife = Math.round((estSalary * 0.78 * 38) / 100) / 10;
+    const estNetLife = (estSalary * 0.78 * 38 / 10000).toFixed(2);
     const hensachi = Math.min(76, Math.max(38, (44 + (estSalary - 450) * 0.045 + (family.startMoney * 0.03) - (region.costIndex - 1) * 8))).toFixed(1);
 
     lastQuickGacha = { region, family, job, estSalary, estNetLife, hensachi };
@@ -282,8 +299,8 @@ window.RealityApp = (() => {
       : parseFloat(g.hensachi) <= 46
         ? 'これ詰んでない？誰かリセマラさせてくれ…'
         : '令和のリアルすぎて笑えないんだが';
-    const text = `【3秒・日本人生ガチャ】\n${g.region.icon}${g.region.name} × ${g.family.label} × ${g.job.icon}${g.job.name} を引いた！\nスタート偏差値 ${g.hensachi}「${tsukkomi}」\nあなたの出身県は何モード？👇\n#現実直視RPG #日本人生ガチャ`;
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent('https://okanerpg.com/')}`, '_blank', 'noopener,noreferrer');
+    const text = `【3秒・日本人生ガチャ】\n${g.region.icon}${g.region.name} × ${g.family.label} × ${g.job.icon}${g.job.name} を引いた！\n推定年収 ${g.estSalary}万円 ／ スタート偏差値 ${g.hensachi}\n「${tsukkomi}」\nあなたの出身県は何モード？👇\n#現実直視RPG #日本人生ガチャ`;
+    window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent('https://okanerpg.com/japan-life/')}`, '_blank', 'noopener,noreferrer');
   }
 
   // =========================
@@ -330,11 +347,14 @@ window.RealityApp = (() => {
     document.getElementById('t-dialogue').textContent = `▶ 天引きスライムの先制攻撃！あなたの額面 ${gross}万円から年間 ${totalTax}万円（月約${Math.round(totalTax * 10000 / 12).toLocaleString()}円）を容赦なく吸収した！${saved > 0 ? `（節税魔法で年約+${saved}万円を奪還中！）` : '事業主負担社保や消費税を含めると実質「五公五民」…下の節税スキルで反撃せよ！'}`;
 
     updateMobileHud('🫠', takeHomePct, `手取り ${net}万`);
+    const taxOfferKey = sk.has('furusato') ? 'furusato' : (sk.has('ideco') ? 'nisa_account' : 'furusato');
     renderActionPanel('t-action-panel', {
-      offerKey: sk.has('furusato') ? 'furusato' : 'nisa_account',
-      showMain: sk.size > 0,
-      urgentFp: takeHomePct < 70,
-      customHeadline: `節税スキル発動中！まずは実質2,000円で返礼品を奪還できる「ふるさと納税」から現実で装備しよう。`
+      offerKey: taxOfferKey,
+      showMain: true,
+      urgentFp: takeHomePct < 72,
+      customHeadline: taxOfferKey === 'furusato'
+        ? `年間 ${totalTax}万円の天引きに対抗！まずは実質2,000円で返礼品を奪還できる「ふるさと納税」から現実で装備しよう。`
+        : `iDeCo・非課税スキル発動中！手取り防衛と将来の資産形成を同時に進めるネット証券を装備しよう。`
     });
   }
 
@@ -503,8 +523,10 @@ window.RealityApp = (() => {
 
     renderActionPanel('i-action-panel', {
       offerKey: sk.has('career') ? 'career_change' : 'nisa_account',
+      showMain: true,
+      urgentFp: hp < 45,
       customHeadline: sk.has('career')
-        ? `転職ブーストON！まずは3分で「今の自分の適正年収」を無料査定して市場価値を確認しよう。`
+        ? `転職ブーストON！インフレに負けない年収アップに向けて、まずは無料でキャリア相談・求人をチェックしよう。`
         : `インフレ目減り -${loss.toLocaleString()}万円に対抗するには、新NISAでの長期積立が最強の盾になる！`
     });
   }
@@ -735,17 +757,30 @@ window.RealityApp = (() => {
     if (grid) {
       const offers = Object.values(window.REALITY_STATS.affiliateOffers);
       grid.innerHTML = offers.map(o => {
+        const isAff = Boolean(o.isAffiliate);
+        const relAttr = isAff ? 'noopener noreferrer sponsored' : 'noopener noreferrer';
+        const prBadge = isAff ? '<span class="tag tag-emerald">PR</span>' : '<span class="tag">公式</span>';
+        const subBadge = o.badge ? `<span class="tag tag-cyan">${o.badge}</span>` : '';
+        const benefitsHtml = Array.isArray(o.benefits) && o.benefits.length
+          ? `<ul class="offer-benefits">${o.benefits.map(b => `<li>✔ ${b}</li>`).join('')}</ul>`
+          : '';
         const imp = o.impPixel
           ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${o.impPixel}" alt="" loading="lazy">`
           : '';
+        const ctaLabel = isAff ? `${o.cta}（PR）` : o.cta;
         return `
-          <article class="rpg-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px; position:relative;">
+          <article class="rpg-card shop-offer-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px; position:relative;">
             <div>
-              <span class="tag tag-gold" style="margin-bottom:8px;">${o.category}</span>
-              <h3 class="pixel-title" style="margin:0 0 8px; font-size:1.08rem;">${o.equipName}</h3>
-              <p style="margin:0; font-size:0.86rem; color:var(--text-secondary);">${o.desc}</p>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                <span class="tag tag-gold">${o.category}</span>
+                <div style="display:flex; gap:4px; align-items:center;">${subBadge}${prBadge}</div>
+              </div>
+              <h3 class="pixel-title" style="margin:0 0 4px; font-size:1.06rem;">${o.equipName}</h3>
+              ${o.serviceName ? `<div class="offer-service-name" style="margin-bottom:6px;">${o.serviceName}</div>` : ''}
+              <p style="margin:0 0 8px; font-size:0.84rem; color:var(--text-secondary);">${o.desc}</p>
+              ${benefitsHtml}
             </div>
-            <a class="btn btn-primary btn-sm" href="${o.url}" target="_blank" rel="noopener noreferrer sponsored">▶ ${o.cta}</a>
+            <a class="btn ${isAff ? 'btn-primary' : 'btn-secondary'} btn-sm" href="${o.url}" target="_blank" rel="${relAttr}">▶ ${ctaLabel}</a>
             ${imp}
           </article>
         `;
@@ -754,7 +789,10 @@ window.RealityApp = (() => {
 
     const adsCfg = window.REALITY_ADS_CONFIG || {};
     const amazonCfg = adsCfg.amazon || {};
-    const tag = amazonCfg.associateTag || '';
+    const tag = (amazonCfg.associateTag || '').trim();
+    const amazonIsAff = Boolean(tag);
+    const amazonRel = amazonIsAff ? 'noopener noreferrer sponsored' : 'noopener noreferrer';
+    const amazonPrText = amazonIsAff ? '（PR）' : '';
 
     const booksGrid = document.getElementById('shop-books-grid');
     if (booksGrid && Array.isArray(amazonCfg.books)) {
@@ -768,7 +806,7 @@ window.RealityApp = (() => {
               ${book.author ? `<div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">著：${book.author}</div>` : ''}
               <p style="margin:0; font-size:0.85rem; color:var(--text-secondary);">${book.desc}</p>
             </div>
-            <a class="btn btn-amazon btn-sm" href="${url}" target="_blank" rel="noopener noreferrer sponsored">🛒 Amazonで見る（PR）</a>
+            <a class="btn btn-amazon btn-sm" href="${url}" target="_blank" rel="${amazonRel}">🛒 Amazonで見る${amazonPrText}</a>
           </article>
         `;
       }).join('');
@@ -785,7 +823,7 @@ window.RealityApp = (() => {
               <h4 class="pixel-title" style="margin:0 0 8px; font-size:1.02rem;">${item.title}</h4>
               <p style="margin:0; font-size:0.85rem; color:var(--text-secondary);">${item.desc}</p>
             </div>
-            <a class="btn btn-amazon btn-sm" href="${url}" target="_blank" rel="noopener noreferrer sponsored">🛒 Amazonで探す（PR）</a>
+            <a class="btn btn-amazon btn-sm" href="${url}" target="_blank" rel="${amazonRel}">🛒 Amazonで探す${amazonPrText}</a>
           </article>
         `;
       }).join('');
@@ -795,84 +833,147 @@ window.RealityApp = (() => {
   // =========================
   // 共通：全クエストXシェア＆PNG結果カード生成
   // =========================
+  function getQuestUrl(quest) {
+    const map = {
+      'world-life': 'https://okanerpg.com/japan-life/',
+      tax: 'https://okanerpg.com/tax/',
+      mortgage: 'https://okanerpg.com/mortgage/',
+      income: 'https://okanerpg.com/income/',
+      fixed: 'https://okanerpg.com/fixed/',
+      retirement: 'https://okanerpg.com/retirement/',
+      education: 'https://okanerpg.com/education/'
+    };
+    return map[quest] || `https://okanerpg.com/#${quest}`;
+  }
+
   function shareQuest(quest) {
     let text = '';
     if (quest === 'tax') {
       text = `【現実直視RPG｜手取り診断】\n額面${document.getElementById('t-gross-val').textContent}なのに天引きスライムに削られて${document.getElementById('t-hp-text').textContent}（年間手取り${document.getElementById('t-net').textContent}）だった🫠\n称号：${document.getElementById('t-title').textContent}\nみんな何%残ってる？👇\n#現実直視RPG #手取りの現実`;
     } else if (quest === 'mortgage') {
-      text = `【現実直視RPG｜住宅ローン耐久】\n金利魔王に挑んだ結果…家計耐久HP ${document.getElementById('m-hp-text').textContent}！\n称号：${document.getElementById('m-title').textContent}\n#現実直視RPG #住宅ローン`;
+      text = `【現実直視RPG｜住宅ローン耐久】\n金利+1.5%の魔王に挑んだ結果…家計耐久HP ${document.getElementById('m-hp-text').textContent}！\n称号：${document.getElementById('m-title').textContent}\n変動金利組、これ耐えられる？👇\n#現実直視RPG #住宅ローン`;
     } else if (quest === 'income') {
-      text = `【現実直視RPG｜生涯年収インフレ】\nインフレ実質目減り額 ${document.getElementById('i-loss').textContent}…！\n称号：${document.getElementById('i-title').textContent}\n#現実直視RPG #インフレ`;
+      text = `【現実直視RPG｜生涯年収インフレ】\nステルス値上げによる実質目減り額 ${document.getElementById('i-loss').textContent}…！\n称号：${document.getElementById('i-title').textContent}\n現金貯金だけで生き残れる？👇\n#現実直視RPG #インフレ`;
     } else if (quest === 'fixed') {
-      text = `【現実直視RPG｜固定費討伐】\n10年間の固定費ダメージ ${document.getElementById('f-10yr').textContent}！最大の敵は「${document.getElementById('f-boss').textContent}」\n#現実直視RPG #固定費削減`;
+      text = `【現実直視RPG｜固定費討伐】\n10年間の固定費ダメージ ${document.getElementById('f-10yr').textContent}！最大の敵は「${document.getElementById('f-boss').textContent}」\nみんな固定費いくら吸われてる？👇\n#現実直視RPG #固定費削減`;
     } else if (quest === 'retirement') {
-      text = `【現実直視RPG｜老後資金ダンジョン】\n資産が尽きる年齢：${document.getElementById('r-zero-age').textContent}（90歳時：${document.getElementById('r-at90').textContent}）\n称号：${document.getElementById('r-title').textContent}\n#現実直視RPG #老後資金`;
+      text = `【現実直視RPG｜老後資金ダンジョン】\n資産が尽きる年齢：${document.getElementById('r-zero-age').textContent}（90歳時：${document.getElementById('r-at90').textContent}）\n称号：${document.getElementById('r-title').textContent}\nあなたの老後HPは？👇\n#現実直視RPG #老後資金`;
     } else if (quest === 'education') {
-      text = `【現実直視RPG｜子育て教育費】\n教育費ドラゴンの総額は ${document.getElementById('e-total').textContent}！\n称号：${document.getElementById('e-title').textContent}\n#現実直視RPG #教育費`;
+      text = `【現実直視RPG｜子育て教育費】\n教育費ドラゴンの総額は ${document.getElementById('e-total').textContent}！\n称号：${document.getElementById('e-title').textContent}\n私立ルートえぐすぎない？👇\n#現実直視RPG #教育費`;
     }
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(`https://okanerpg.com/#${quest}`)}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(getQuestUrl(quest))}`, '_blank', 'noopener,noreferrer');
   }
 
-  function generateResultCard({ questName, title, hp, metrics }) {
+  function generateResultCard({ questName, title, hp, metrics, icon = '⚔️', shareUrl = 'https://okanerpg.com/' }) {
     const canvas = document.createElement('canvas');
     canvas.width = 960;
     canvas.height = 540;
     const ctx = canvas.getContext('2d');
 
+    // Deep RPG gradient background
     const grad = ctx.createLinearGradient(0, 0, 960, 540);
-    grad.addColorStop(0, '#0b1121');
-    grad.addColorStop(1, '#162244');
+    grad.addColorStop(0, '#070c18');
+    grad.addColorStop(0.55, '#101c3a');
+    grad.addColorStop(1, '#18284e');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 960, 540);
 
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(24, 24, 912, 492);
+    // Subtle radial glow behind rank stamp
+    const rankInfo = hp >= 85 ? { rank: 'SS', color: '#f5c542' }
+      : hp >= 72 ? { rank: 'S', color: '#34d399' }
+      : hp >= 58 ? { rank: 'A', color: '#38bdf8' }
+      : hp >= 44 ? { rank: 'B', color: '#fb923c' }
+      : hp >= 30 ? { rank: 'C', color: '#f87171' }
+      : { rank: '詰', color: '#ef4444' };
+
+    const glow = ctx.createRadialGradient(820, 115, 10, 820, 115, 140);
+    glow.addColorStop(0, 'rgba(245, 197, 66, 0.22)');
+    glow.addColorStop(1, 'rgba(245, 197, 66, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(650, 0, 310, 260);
+
+    // RPG double frame
     ctx.strokeStyle = '#f5c542';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(34, 34, 892, 472);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(20, 20, 920, 500);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(30, 30, 900, 480);
 
+    // Header badge
     ctx.fillStyle = '#f5c542';
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText(`⚔ 現実直視RPG ｜ ${questName}`, 60, 86);
+    ctx.font = 'bold 21px sans-serif';
+    ctx.fillText(`${icon} 現実直視RPG ｜ ${questName}`, 56, 80);
 
+    // Title
     ctx.fillStyle = '#f8fafc';
-    let fontSize = 30;
+    let fontSize = 32;
     ctx.font = `bold ${fontSize}px sans-serif`;
-    while (ctx.measureText(title).width > 840 && fontSize > 16) {
+    while (ctx.measureText(title).width > 680 && fontSize > 17) {
       fontSize -= 2;
       ctx.font = `bold ${fontSize}px sans-serif`;
     }
-    ctx.fillText(title, 60, 140);
+    ctx.fillText(title, 56, 134);
 
+    // Diagonal Rank Stamp (top-right)
+    ctx.save();
+    ctx.translate(825, 112);
+    ctx.rotate(-0.16);
+    ctx.strokeStyle = rankInfo.color;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-58, -46, 116, 92);
+    ctx.fillStyle = 'rgba(6, 9, 19, 0.78)';
+    ctx.fillRect(-54, -42, 108, 84);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 13px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('RANK', 0, -20);
+    ctx.fillStyle = rankInfo.color;
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillText(rankInfo.rank, 0, 28);
+    ctx.restore();
+    ctx.textAlign = 'left';
+
+    // HP Bar
+    const safeHp = Math.max(0, Math.min(100, Number(hp) || 0));
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = 'bold 20px monospace';
-    ctx.fillText(`SURVIVAL SCORE / HP : ${hp} / 100`, 60, 192);
+    ctx.font = 'bold 19px monospace';
+    ctx.fillText(`SURVIVAL SCORE / HP : ${safeHp} / 100`, 56, 188);
     ctx.fillStyle = '#060913';
-    ctx.fillRect(60, 208, 840, 24);
-    ctx.fillStyle = hp >= 65 ? '#34d399' : hp >= 35 ? '#f5c542' : '#f87171';
-    ctx.fillRect(60, 208, Math.round(8.4 * Math.max(0, Math.min(100, hp))), 24);
+    ctx.fillRect(56, 202, 848, 24);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(56, 202, 848, 24);
+    ctx.fillStyle = safeHp >= 65 ? '#34d399' : safeHp >= 35 ? '#f5c542' : '#f87171';
+    ctx.fillRect(58, 204, Math.round(8.44 * safeHp), 20);
 
+    // 4 Metric Cards
     metrics.slice(0, 4).forEach((m, i) => {
       const col = i % 2, row = Math.floor(i / 2);
-      const x = 60 + col * 430, y = 268 + row * 95;
-      ctx.fillStyle = 'rgba(10, 15, 30, 0.85)';
-      ctx.fillRect(x, y, 405, 78);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x, y, 405, 78);
+      const x = 56 + col * 432, y = 256 + row * 98;
+      ctx.fillStyle = 'rgba(10, 15, 30, 0.88)';
+      ctx.fillRect(x, y, 412, 82);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, 412, 82);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '16px sans-serif';
+      ctx.font = '15px sans-serif';
       ctx.fillText(m.label, x + 18, y + 28);
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 22px monospace';
-      ctx.fillText(m.value, x + 18, y + 60);
+      let vSize = 22;
+      ctx.font = `bold ${vSize}px monospace`;
+      while (ctx.measureText(String(m.value)).width > 376 && vSize > 14) {
+        vSize -= 1;
+        ctx.font = `bold ${vSize}px monospace`;
+      }
+      ctx.fillText(String(m.value), x + 18, y + 62);
     });
 
+    // Footer bar
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '15px sans-serif';
-    ctx.fillText('https://okanerpg.com/  #現実直視RPG', 60, 492);
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText('okanerpg.com  ｜  #現実直視RPG  ｜  あなたの家計HPも3秒で診断', 56, 492);
 
     canvas.toBlob(async (blob) => {
       if (blob && navigator.canShare) {
@@ -882,7 +983,7 @@ window.RealityApp = (() => {
             await navigator.share({
               files: [file],
               title: `現実直視RPG｜${questName}`,
-              text: `${title} #現実直視RPG https://okanerpg.com/`
+              text: `${title}（HP ${safeHp}/100） #現実直視RPG ${shareUrl}`
             });
             return;
           } catch (_) {}
@@ -993,8 +1094,17 @@ window.RealityApp = (() => {
     Object.keys(cfg.a8Offers).forEach(key => {
       if (!target[key]) return;
       const override = cfg.a8Offers[key];
-      if (override.url && override.url.trim()) target[key].url = override.url.trim();
+      if (override.url && override.url.trim()) {
+        target[key].url = override.url.trim();
+        target[key].isAffiliate = true;
+      }
       if (override.impPixel && override.impPixel.trim()) target[key].impPixel = override.impPixel.trim();
+      if (override.serviceName && override.serviceName.trim()) target[key].serviceName = override.serviceName.trim();
+      if (override.badge && override.badge.trim()) target[key].badge = override.badge.trim();
+      if (override.equipName && override.equipName.trim()) target[key].equipName = override.equipName.trim();
+      if (override.cta && override.cta.trim()) target[key].cta = override.cta.trim();
+      if (override.desc && override.desc.trim()) target[key].desc = override.desc.trim();
+      if (Array.isArray(override.benefits) && override.benefits.length) target[key].benefits = override.benefits;
     });
   }
 
@@ -1002,6 +1112,10 @@ window.RealityApp = (() => {
     const adsCfg = (window.REALITY_ADS_CONFIG && window.REALITY_ADS_CONFIG.adsense) || {};
     const clientId = (adsCfg.clientId || '').trim();
     if (!clientId || !clientId.startsWith('ca-pub-') || adSenseScriptLoaded) return;
+    if (document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]')) {
+      adSenseScriptLoaded = true;
+      return;
+    }
 
     const script = document.createElement('script');
     script.async = true;
@@ -1087,14 +1201,22 @@ window.RealityApp = (() => {
     drawDailyEvent();
     rollQuickGacha();
 
+    const yearEl = document.getElementById('copyright-year');
+    if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
     const initialHash = location.hash.replace('#', '');
-    if (initialHash && document.getElementById(`view-${initialHash}`)) {
-      navigate(initialHash, false);
+    const pageDefaultView = (document.body && document.body.dataset && document.body.dataset.initialView) || '';
+    const startView = (initialHash && document.getElementById(`view-${initialHash}`))
+      ? initialHash
+      : (pageDefaultView && document.getElementById(`view-${pageDefaultView}`) ? pageDefaultView : '');
+
+    if (startView) {
+      navigate(startView, false);
     } else {
       renderAdSenseSlots(document.getElementById('view-home'));
     }
     window.addEventListener('hashchange', () => {
-      const h = location.hash.replace('#', '') || 'home';
+      const h = location.hash.replace('#', '') || pageDefaultView || 'home';
       navigate(h, false);
     });
   }
@@ -1120,6 +1242,7 @@ window.RealityApp = (() => {
     calcEducation,
     markQuestCleared,
     generateResultCard,
-    downloadQuestCard
+    downloadQuestCard,
+    renderOfferCard
   };
 })();

@@ -568,16 +568,13 @@ window.WorldLifeGame = (() => {
           </p>
           <div class="hero-actions" style="justify-content:center; margin-bottom:18px;">
             <button class="btn btn-primary" onclick="WorldLifeGame.start(null)">🎲 もう一度生まれ直す</button>
-            <button class="btn btn-cyan" onclick="WorldLifeGame.downloadCard()">🖼️ 結果カード保存</button>
-            <button class="btn btn-secondary" onclick="WorldLifeGame.shareX()">𝕏 挑戦状をシェア</button>
+            <button class="btn btn-cyan" onclick="WorldLifeGame.downloadCard()">📤 画像つきでシェア</button>
+            <button class="btn btn-secondary" onclick="WorldLifeGame.shareX()">𝕏 挑戦状をポスト</button>
           </div>
-          <div class="dialogue-box" style="border-color:var(--gold); position:relative;">
-            <div style="font-size:0.8rem; color:var(--gold); font-weight:700; margin-bottom:6px;">🎯 現実世界であなたの人生を攻略する次の一手</div>
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <button class="btn btn-secondary btn-sm" onclick="RealityApp.navigate('${nextQuest.id}')">${nextQuest.label}</button>
-              <a class="btn btn-emerald btn-sm" href="${offer.url}" target="_blank" rel="noopener noreferrer sponsored">⚔ ${offer.cta}</a>
-            </div>
-            ${offer.impPixel ? `<img class="a8-imp-pixel" border="0" width="1" height="1" src="${offer.impPixel}" alt="" loading="lazy">` : ''}
+          <div class="dialogue-box" style="border-color:var(--gold); position:relative; text-align:left;">
+            <div style="font-size:0.82rem; color:var(--gold); font-weight:700; margin-bottom:8px;">🎯 現実世界であなたの人生を攻略する次の一手</div>
+            <button class="btn btn-secondary btn-sm" style="width:100%; margin-bottom:10px;" onclick="RealityApp.navigate('${nextQuest.id}')">${nextQuest.label}</button>
+            ${window.RealityApp && window.RealityApp.renderOfferCard ? window.RealityApp.renderOfferCard(offer) : `<a class="btn btn-emerald btn-sm" href="${offer.url}" target="_blank" rel="noopener noreferrer">⚔ ${offer.cta}</a>`}
           </div>
         </div>
       `;
@@ -623,6 +620,8 @@ window.WorldLifeGame = (() => {
       questName: '日本47都道府県×世帯×職業 人生RPG',
       title: `RANK ${res.rank}（偏差値${res.hensachi}）｜${res.rareTitle}`,
       hp: res.total,
+      icon: state.region.icon,
+      shareUrl: `https://okanerpg.com/japan-life/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}`,
       metrics: [
         { label: '出生県・職業', value: `${state.region.name} / ${state.job.name}` },
         { label: '全国順位目安', value: `上位 ${res.topPct}` },
@@ -640,9 +639,9 @@ window.WorldLifeGame = (() => {
       : state.dead
         ? '過労でHP0になって草…みんな自分の出身県で生き残れる？👇'
         : '令和の日本サバイバルきつすぎない？あなたの県は何モード？👇';
-    const vsUrl = `https://okanerpg.com/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}#world-life`;
+    const vsUrl = `https://okanerpg.com/japan-life/?vs=1&pref=${encodeURIComponent(state.region.name)}&hs=${res.hensachi}&asset=${state.money}`;
     const text = `【現実直視RPG｜日本47都道府県・人生ガチャ】\n${state.region.icon}${state.region.name}×${state.job.icon}${state.job.name}で最終資産${state.money.toLocaleString()}万円！\n結果：RANK ${res.rank}（偏差値${res.hensachi} / ${res.rareTitle}）\n${comment}\n#現実直視RPG #日本人生ガチャ`;
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(vsUrl)}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(vsUrl)}`, '_blank', 'noopener,noreferrer');
   }
 
   return { start, startWithPreset, choose, render, downloadCard, shareX };
